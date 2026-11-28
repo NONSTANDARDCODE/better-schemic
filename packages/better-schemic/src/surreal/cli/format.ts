@@ -206,10 +206,7 @@ function fmtData(text: string, level: number, indent: string, width: number): st
   const inner = text.slice(1, -1).trim()
   if (inner === "") return text
 
-  const entries = topSplit(inner, ",").map((e) =>
-    // entry VALUES may nest further data/blocks
-    fmtStatement(e, level + 1, indent, width),
-  )
+  const entries = topSplit(inner, ",").map((e) => fmtStatement(e, level + 1, indent, width))
   const spaced = open === "{" ? `{ ${entries.join(", ")} }` : `[${entries.join(", ")}]`
   if (indent.repeat(level).length + spaced.length <= width && !spaced.includes("\n")) return spaced
 

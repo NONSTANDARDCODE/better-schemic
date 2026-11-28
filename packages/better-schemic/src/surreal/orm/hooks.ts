@@ -7,6 +7,13 @@
  * `./types/hooks`: `before*` propagates (aborting the operation), `after*` routs it to `onError`
  * without undoing the work, and an `onError` that throws swallows it to the console.
  */
+import { type OperationFamily, operationFamily } from "./operations"
+export {
+  isCreateOperation,
+  isReadOperation,
+  isUpdateOperation,
+  operationFamily,
+} from "./operations"
 import type {
   AfterHookPayload,
   ErrorHookPayload,
@@ -20,55 +27,6 @@ import type {
   TransactionHookPayload,
   TransactionRollbackHookPayload,
 } from "./types/hooks"
-
-/** The delegate-op families a hook (or plugin) classifies an operation by. */
-export type OperationFamily = "create" | "delete" | "query" | "relate" | "update"
-
-const FAMILY_BY_OPERATION: Record<OperationKind, OperationFamily> = {
-  aggregate: "query",
-  count: "query",
-  create: "create",
-  createMany: "create",
-  cursor: "query",
-  delete: "delete",
-  deleteMany: "delete",
-  exists: "query",
-  findFirst: "query",
-  findMany: "query",
-  findOne: "query",
-  findUnique: "query",
-  insert: "create",
-  insertMany: "create",
-  paginate: "query",
-  patch: "update",
-  relate: "relate",
-  relateMany: "relate",
-  unrelate: "relate",
-  unrelateMany: "relate",
-  update: "update",
-  updateEach: "update",
-  updateMany: "update",
-  upsert: "update",
-  upsertDelta: "update",
-  upsertMany: "update",
-}
-
-/** The family of one operation — the ONE classification hooks and plugins share. */
-export function operationFamily(operation: OperationKind): OperationFamily {
-  return FAMILY_BY_OPERATION[operation]
-}
-
-/** Reads — `SELECT`-family ops. */
-export const isReadOperation = (operation: OperationKind): boolean =>
-  FAMILY_BY_OPERATION[operation] === "query"
-
-/** Creation — `CREATE`/`INSERT`. */
-export const isCreateOperation = (operation: OperationKind): boolean =>
-  FAMILY_BY_OPERATION[operation] === "create"
-
-/** Mutation — `UPDATE`/`UPSERT`/`PATCH`. */
-export const isUpdateOperation = (operation: OperationKind): boolean =>
-  FAMILY_BY_OPERATION[operation] === "update"
 
 /** The observer the operation runtimes drive (built once per client). */
 export type HookDispatcher = {

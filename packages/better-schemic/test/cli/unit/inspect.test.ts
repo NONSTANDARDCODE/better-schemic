@@ -79,9 +79,10 @@ describe("addressOf", () => {
 })
 
 describe("requireKind (verb-first `sc ls <kind>` / `sc info <kind>`)", () => {
-  const engines = new Map([["table", fakeEngine()]])
+  const tableEngine = fakeEngine()
+  const engines = new Map([["table", tableEngine]])
   test("returns the engine for a known kind", () => {
-    expect(requireKind(fakeRegistry(["table"]), engines, "table")).toBeDefined()
+    expect(requireKind(fakeRegistry(["table"]), engines, "table")).toBe(tableEngine)
   })
   test("teaching error listing valid kinds for an unknown kind", () => {
     expect(() => {

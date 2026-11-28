@@ -150,7 +150,6 @@ const familiesOf = (values: readonly unknown[]): FieldFamily => {
 /** Infer a field's SurrealQL type + nested structure + classification from a Zod schema. Exported
  * so the Struct-IR lowering (`fromTableDef`) and the emitter share one source of truth. */
 export function inferField(schema: z.ZodType, seen = new Set<z.ZodType>()): FieldInfo {
-  // Surreal-native schemas (datetime, recordId) carry their type explicitly.
   const explicit = surrealTypeRegistry.get(schema)
   if (explicit) return nativeLeaf(explicit)
 
@@ -262,7 +261,6 @@ export function inferField(schema: z.ZodType, seen = new Set<z.ZodType>()): Fiel
         right.children.forEach((c) => {
           merged.set(c.suffix, c)
         })
-        // right wins on overlap
         return {
           children: [...merged.values()],
           family: "object",
@@ -384,7 +382,6 @@ export function inferField(schema: z.ZodType, seen = new Set<z.ZodType>()): Fiel
     }
     case "tuple": {
       if (def.rest) return leaf("array", "array", { element: "other" })
-      // variadic tuple
       const items = (def.items ?? []) as z.ZodType[]
       return leaf(`[${items.map((i) => inferField(i, seen).type).join(", ")}]`, "other")
     }

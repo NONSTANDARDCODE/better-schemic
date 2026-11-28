@@ -4,6 +4,7 @@
     "target": "ESNext",
     "module": "Preserve",
     "moduleResolution": "bundler",
+    "customConditions": ["bun"],
     "moduleDetection": "force",
     "strict": true,
     "skipLibCheck": true,

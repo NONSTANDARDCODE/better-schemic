@@ -9,7 +9,7 @@
  * Types: `tsgo -p tsconfig.build.json` (TypeScript 7 native) emits the `.d.ts` tree. `bun check`
  * cannot emit declarations, so the TS7 native compiler keeps it for this one pass.
  *
- * Per-package config lives in `build.config.ts` (`defineBuild`). Each package's `build` script runs
+ * Per-package config lives in `build.config.ts` (`satisfies PackageBuild`). Each package's `build` script runs
  * `bun run ../../scripts/build.ts` from its own root.
  */
 import { rm } from "node:fs/promises"
@@ -36,10 +36,6 @@ export type PackageBuild = {
   shebangEntries?: string[]
   /** Emit linked `.js.map` files. Default: true. */
   sourcemap?: boolean
-}
-
-export function defineBuild(config: PackageBuild): PackageBuild {
-  return config
 }
 
 const SHEBANG = "#!/usr/bin/env node\n"

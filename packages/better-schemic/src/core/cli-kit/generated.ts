@@ -5,14 +5,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import nodePath from "node:path"
 
+import { JSON_INDENT } from "./json"
+
 /** Default stable marker. Doubles as the `@ts-nocheck` directive in the default header. */
 const DEFAULT_MARKER = "// @ts-nocheck — generated"
 /** Marker used when you disable `@ts-nocheck` without providing a custom marker. */
 const PLAIN_MARKER = "// generated"
 const ESLINT_DISABLE = "/* eslint-disable */"
 const DOT_SLASH = "./"
-/** JSON ignore files are always written with a two-space indent. */
-const JSON_INDENT = 2
 const BASE_IGNORE_PATTERNS = [".better-schemic/**", "src/db/generated/**"] as const
 
 export type GeneratedOpts = {

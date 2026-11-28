@@ -250,7 +250,6 @@ async function main(): Promise<void> {
 
   p.intro(bold("create-better-schemic"))
 
-  // 1. directory / name
   let dir = opts.dir
   if (!dir && tty) {
     dir = abortIfCancel(
@@ -338,7 +337,6 @@ async function main(): Promise<void> {
     run(runtime, [cliJs, "init"], target)
   }
 
-  // 5. next steps
   const cd = dir === "." ? "" : `cd ${dir}\n`
   // npm needs `npm run db -- <sub>` to forward args; bun/pnpm/yarn forward `<pm> run db <sub>` directly.
   const dbCmd = (sub: string): string =>

@@ -32,15 +32,13 @@ import {
   compileAggregateSelect,
 } from "./aggregate-entries"
 import { assertAggregateOperand } from "./aggregate-operand"
+import { SPLIT_ALIAS_PREFIX } from "./reserved"
 import { type Binds, compileError, isTableMeta, pathSegments, renderPath } from "./shared"
 import { compileWhere, mergeScope } from "./where"
 
-/** The reserved prefix of the columns the split subquery projects for the outer combine. */
-const SPLIT_COLUMN_PREFIX = "_split_"
-
 /** The reserved column a path flatts it into (`lines[*].qty` -> `_split_lines_qty`). */
 function reservedColumn(path: string): string {
-  return `${SPLIT_COLUMN_PREFIX}${pathSegments(path).join("_")}`
+  return `${SPLIT_ALIAS_PREFIX}${pathSegments(path).join("_")}`
 }
 
 /**
@@ -57,7 +55,7 @@ function splitResolver(meta: ModelMeta, split: string, groupBy: readonly string[
     // evaluated in the subquery and the outer select renames its column — the rows a
     // `findMany({ split })` would return.
     fragment: (expr: string, key: string): string => {
-      const alias = `_split_expr_${key}`
+      const alias = `${SPLIT_ALIAS_PREFIX}expr_${key}`
       inners.push(`${expr} AS ${escapeIdent(alias)}`)
       return `${escapeIdent(alias)} AS ${escapeIdent(key)}`
     },
@@ -109,7 +107,7 @@ export function compileSplitAggregate(
   assertGroupKeysProjected(groupBy, projectedKeys, hasExpression, operation)
 
   // The inner query projects the split field itself first (the server needs it as the idiom), then
-  // every operand path the outer combine reads.
+  // every operand path the outer grouping reads.
   const statement: string[] = [
     `SELECT ${parts.join(", ")}`,
     `FROM (SELECT ${[

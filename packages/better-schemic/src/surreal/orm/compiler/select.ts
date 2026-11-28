@@ -19,6 +19,7 @@ import {
   projectionForm,
   type ProjectionSpec,
 } from "./projection"
+import { SPLIT_ALIAS_PREFIX } from "./reserved"
 import {
   type Binds,
   compileError,
@@ -37,14 +38,6 @@ import {
   renderPath,
 } from "./shared"
 import { compileWhere, mergeScope } from "./where"
-
-/** Index placeholder for include-free reads (compileIncludes ignores it when `include` is absent). */
-const EMPTY_INDEX: SchemaIndex = {
-  byName: new Map(),
-  functions: new Map(),
-  schemaless: new Map(),
-  tables: new Map(),
-}
 
 /** The compiled form of one read. */
 export type CompiledRead = {
@@ -126,17 +119,10 @@ export function compileRead(
       )
     }
   }
-  if (args.include !== undefined && !options.index) {
-    throw compileError(
-      "ValidationError",
-      `${operation}: include needs the schema index (internal).`,
-      { operation },
-    )
-  }
   const compiled = compileIncludes({
     binds,
     include: args.include,
-    index: options.index ?? EMPTY_INDEX,
+    index: options.index,
     meta,
     operation,
   })
@@ -169,7 +155,7 @@ export function compileRead(
   // that splits a field it did not select gets a reserved `_split_<n>` column the decoder drops —
   // `findMany({ select: { name: "products[*].product.name" }, split: "products" })` then works
   // without the caller hand-projecting `products` into every `select`.
-  const splitAlias = splitIdiomAlias(meta, args, splitPath, options.aliases, operation)
+  const splitAlias = splitIdiomAlias(meta, args, splitPath, options.aliases)
 
   const { spec: baseSpec, text: projectionText } = compileProjection(
     meta,
@@ -395,9 +381,6 @@ export function compileOrderBy(orderBy: unknown, binds: Binds, operation: string
 
 // --- split idiom ---------------------------------------------------------------------------------
 
-/** The reserved prefix for the column that satisfies the server's `SPLIT` idiom. */
-const SPLIT_ALIAS_PREFIX = "_split_"
-
 /**
  * The reserved alias a read must append so the server accepts its `SPLIT` clause.
  *
@@ -417,7 +400,6 @@ function splitIdiomAlias(
   args: ReadArgs,
   splitPath: readonly string[] | undefined,
   aliases: readonly ProjectionAlias[] | undefined,
-  _operation: string,
 ): string | undefined {
   if (splitPath === undefined) return undefined
 

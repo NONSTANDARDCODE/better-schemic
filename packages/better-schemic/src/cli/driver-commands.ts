@@ -24,11 +24,9 @@ import {
 } from "../core"
 
 import { runAction } from "./action"
+import { ARGV_START, CONFIG_FLAG_LONG, CONFIG_FLAG_SHORT } from "./constants"
 import { registerInspectVerbs } from "./inspect"
 import { assertDriverAvailable, resolveOne, type ResolveOpts } from "./resolve"
-
-/** `process.argv` starts with the runtime and the script path. */
-const ARGV_START = 2
 
 /** Stdio + prompt helpers handed to a command, so a driver never touches stdio directly. */
 const io: CommandIo = {
@@ -74,9 +72,12 @@ const io: CommandIo = {
 
 /** Pre-scan argv for `-c`/`--config <path>` so registration loads the right project's driver. */
 function configFromArgv(argv: string[]): string | undefined {
-  const at = argv.findIndex((a) => a === "-c" || a === "--config" || a.startsWith("--config="))
+  const equals = `${CONFIG_FLAG_LONG}=`
+  const at = argv.findIndex(
+    (a) => a === CONFIG_FLAG_SHORT || a === CONFIG_FLAG_LONG || a.startsWith(equals),
+  )
   if (at === -1) return undefined
-  return argv[at].startsWith("--config=") ? argv[at].slice("--config=".length) : argv[at + 1]
+  return argv[at].startsWith(equals) ? argv[at].slice(equals.length) : argv[at + 1]
 }
 
 /**

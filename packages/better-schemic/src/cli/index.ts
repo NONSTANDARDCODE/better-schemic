@@ -46,8 +46,15 @@ import {
 // `getDriver("surrealdb")` always resolves. No package to install, nothing to load at runtime.
 import { DRIVER_NAME } from "../surreal/driver"
 
-import { runAction } from "./action"
+import { errMsg, exit, runAction, stringify } from "./action"
 import { compileAot, type CompileOpts } from "./compile"
+import {
+  ARGV_START,
+  CONFIG_FLAG_LONG,
+  CONFIG_FLAG_SHORT,
+  MS_PER_SECOND,
+  WATCH_DEBOUNCE_MS,
+} from "./constants"
 import { registerDriverCommands } from "./driver-commands"
 import { generate, type GenerateOpts } from "./generate"
 import { generateOrm, type GenerateOrmOpts } from "./generate-orm"
@@ -75,25 +82,12 @@ import {
   resolveTargets,
 } from "./resolve"
 
-/** `process.argv` starts with the runtime and the script path. */
-const ARGV_START = 2
-/** Debounce window for schema-file watch events, in milliseconds. */
-const WATCH_DEBOUNCE_MS = 150
-/** Conversion between the CLI's millisecond timers and the seconds shown to users. */
-const MS_PER_SECOND = 1000
 /** Fallback poll interval, in seconds, when the user supplies no `--interval`. */
 const DEFAULT_POLL_SECONDS = 2
 /** Shortest poll interval the CLI accepts, in milliseconds. */
 const MIN_POLL_MS = 500
 /** Width of the label column in `sc config show`. */
 const CONFIG_LABEL_WIDTH = 11
-
-/** The CLI's single exit seam — a forced exit so lingering SDK handles can't hold the process open. */
-const exitProcess = process.exit.bind(process)
-const exit = (code?: null | number | string): never => Reflect.apply(exitProcess, undefined, [code])
-
-// JSON.stringify declares `string` but yields undefined for functions/symbols at runtime.
-const stringify = (value: unknown): string | undefined => JSON.stringify(value)
 
 /** True for an explicit `true` flag — an absent/false force must still prompt. */
 const isTrue = (value: unknown): boolean => value === true
@@ -140,8 +134,6 @@ async function withDb(
     }
   }, Promise.resolve())
 }
-
-const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 /**
  * Render duplicate-table conflicts as `name — file, file` lines (files relative to `root`, a file
@@ -284,7 +276,7 @@ function watchLoop(
 }
 
 const configFlag = (cmd: Command): Command =>
-  cmd.option("-c, --config <path>", "path to better-schemic.config.ts")
+  cmd.option(`${CONFIG_FLAG_SHORT}, ${CONFIG_FLAG_LONG} <path>`, "path to better-schemic.config.ts")
 
 const dbFlags = (cmd: Command): Command =>
   configFlag(cmd)

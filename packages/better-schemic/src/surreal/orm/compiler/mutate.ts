@@ -952,7 +952,6 @@ export function compileUpsertMany(
   const projText = sel?.mode === "server" ? sel.proj.text : undefined
   const selectExtras = sel ? { select: sel.proj.spec, selectMode: sel.mode } : {}
   const data = requireArray(args.data, "data", operation)
-  // Items are create payloads — no previous value to adjust.
   const encoded = data.map((item) =>
     encodeData(meta, extractArithmetic(meta, item, operation, false).clean, "create", operation),
   )

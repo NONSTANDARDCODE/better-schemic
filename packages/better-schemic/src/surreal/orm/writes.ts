@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/explicit-module-boundary-types -- the inferred return type IS the operation catalog in ./operations; an annotation would erase its keys. */
 /**
  * The write operations of a delegate — `create`/`createMany`/`insert`/`insertMany`/`update`/
  * `updateMany`/`patch`/`upsert`/`upsertMany`/`delete`/`deleteMany`/`updateEach` plus the edge
@@ -103,10 +104,7 @@ type PreparedWrite = {
 }
 
 /** The write methods a delegate exposes (the runtime side of the typed `Delegate` interface). */
-export function createWriteOperations(
-  meta: ModelMeta,
-  ctx: DelegateContext,
-): Record<string, unknown> {
+export function createWriteOperations(meta: ModelMeta, ctx: DelegateContext) {
   return {
     create: (args: CreateRuntimeArgs = {}) =>
       finish(
@@ -318,7 +316,7 @@ export function createWriteOperations(
           (plan, rows) => decodeBatch(plan, rows, meta),
         ),
       ),
-  }
+  } satisfies Record<string, unknown>
 }
 
 // --- assembly ------------------------------------------------------------------------------------

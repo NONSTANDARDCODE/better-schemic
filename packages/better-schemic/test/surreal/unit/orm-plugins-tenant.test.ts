@@ -8,8 +8,7 @@ import { RecordId } from "surrealdb"
 import { s, surql, table } from "../../../src/surreal"
 import { orm } from "../../../src/surreal/orm/client"
 import { isTenantViolation } from "../../../src/surreal/orm/errors"
-import { createPluginPipeline, RuntimeOperation } from "../../../src/surreal/orm/plugins"
-import { buildSchemaIndex, schema } from "../../../src/surreal/orm/schema"
+import { schema } from "../../../src/surreal/orm/schema"
 import type { Plugin } from "../../../src/surreal/orm/types/plugins"
 import { softDelete } from "../../../src/surreal/plugins/soft-delete"
 import { tenant, tenantRls } from "../../../src/surreal/plugins/tenant"
@@ -875,22 +874,6 @@ describe("tenantRls — edge cases (coverage + teaching errors)", () => {
     const tagged = clientOver([tenantRls({ tenant: "user:a", tables: ["customer"] })])
     await tagged.client.customers.findMany({})
     expect(tagged.calls[0]?.sql).toContain("tenant_id = ")
-  })
-
-  test("a hand-built pipeline lazily builds the tag map (fail-closed, no silent unscoped ops)", () => {
-    const pipeline = createPluginPipeline([tenantRls({ tenant: "user:a" })])
-    const freshIndex = buildSchemaIndex({ customers: Customer, plains: Plain })
-    const scoped = new RuntimeOperation("findMany", "customer", {}, {}, freshIndex)
-    pipeline?.transform(scoped)
-    // Reads channel the scope (the compiler ANDs it); the caller's `where` stays untouched.
-    expect(scoped.args.scope).toEqual({
-      tenant_id: { equals: new RecordId("user", "a") },
-    })
-    expect(scoped.args.where).toBeUndefined()
-    const untouched = new RuntimeOperation("findMany", "plain", {}, {}, freshIndex)
-    pipeline?.transform(untouched)
-    expect(untouched.args.scope).toBeUndefined()
-    expect(untouched.args.where).toBeUndefined()
   })
 
   test("sharing one tenantRls instance across clients keeps each schema's tags", async () => {

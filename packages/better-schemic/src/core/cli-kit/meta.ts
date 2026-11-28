@@ -4,10 +4,10 @@ import nodePath from "node:path"
 
 import type { KindSnapshot } from "../kind"
 
+import { JSON_INDENT } from "./json"
+
 /** On-disk snapshot format version. */
 const SNAPSHOT_VERSION = 3
-/** Pretty-print indent for the stored JSON. */
-const JSON_INDENT = 2
 /** Width of each numeric part of a migration timestamp prefix. */
 const TIMESTAMP_PART_WIDTH = 2
 /** Length of the checksum prefix embedded in a migration filename. */

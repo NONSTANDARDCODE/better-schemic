@@ -25,8 +25,16 @@ import {
 
 // The record-id parser lives in the neutral `ident` module (shared with the authoring codec);
 // re-exported here so the compiler modules keep their single import site.
-// para os compilers; o import local abaixo serve o uso interno
 export { splitRecordId } from "../../ident"
+
+/** Comparison spellings shared by operator lowering and `any`/`all`. */
+export const COMPARE_SYMBOLS = {
+  equals: "=",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+} as const
 
 import {
   type Ctx,
@@ -50,8 +58,8 @@ import { stringCoerce, stringifyJson, stringifyOpaque } from "../text"
 export type Binds = {
   /** Bind a value under a fresh `$p<n>` and return its reference text. */
   add(value: unknown): string
-  /** A lowering {@link Ctx} over this bind map (`row` sets the current row token for `$parent`). */
-  ctx(row?: symbol): Ctx
+  /** A lowering {@link Ctx} over this bind map. */
+  ctx(): Ctx
   /** The bindings collected so far (what the executor passes as `vars`). */
   readonly vars: Record<string, unknown>
 }
@@ -74,8 +82,8 @@ export function createBinds(prefix = "p"): Binds {
       vars[name] = value
       return `$${name}`
     },
-    ctx(row): Ctx {
-      return row === undefined ? { vars } : { row, vars }
+    ctx(): Ctx {
+      return { vars }
     },
     vars,
   }

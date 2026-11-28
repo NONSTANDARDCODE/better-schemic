@@ -95,7 +95,6 @@ export function assertAggregateOperand(
     const base = columns.get(first)
     if (!base) return
 
-    // A bare field name, or a base that is neither a record link nor an array: still the parent's.
     const descends =
       segments.length > 1 &&
       base.record !== undefined &&
@@ -118,7 +117,6 @@ export function assertAggregateOperand(
 
   if (segments.length > 1) {
     if (column.family === "object") return
-    // flexible object: the leaf's family is unknown here
     const segment = segments[0]
     if (column.record !== undefined) {
       fail(

@@ -29,8 +29,6 @@ export type Frag<T> = Surql<[T]>
 export type FnArg<T> =
   BoundQuery | FieldRefBase<T> | ParamDef<T> | ParamRef<T> | T | { toQuery(): BoundQuery }
 
-// --- the call lowering ----------------------------------------------------------------------------
-
 function call(name: string, args: readonly unknown[]): Surql<[unknown]> {
   const ctx: Ctx = { vars: {} }
   const parts = args.filter((a) => a !== undefined).map((a) => argRenderer(a)(ctx))
@@ -80,8 +78,6 @@ type Json = unknown
 /** HTTP headers: a plain object whose VALUES may be fragments/refs (each splices), or a whole
  * fragment/ref for the object itself. */
 type HeadersArg = FnArg<Record<string, FnArg<string>>>
-
-// --- the catalog -----------------------------------------------------------------------------------
 
 /**
  * The typed builtin tree behind `surql.fn` — SurrealDB's function library, one property path per
@@ -417,8 +413,6 @@ export const fn = {
     subtract: f2<number[], number[], number[]>("vector::subtract"),
   },
 } as const
-
-// --- the ref stdlib (per-kind method families the query layer grafts onto field refs) ------------
 
 /** One derived-ref method: the builtin it lowers to (or an operator, spelled `op:<sym>`) and the
  * KIND of ref it returns (so chaining picks the right next family). `"element"` = the source

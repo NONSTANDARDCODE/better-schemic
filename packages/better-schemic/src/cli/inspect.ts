@@ -25,14 +25,12 @@ import {
   snapshotObjects,
   style,
 } from "../core"
+import { JSON_INDENT } from "../core/cli-kit/json"
 
 import { runAction } from "./action"
 import { resolveOne, type ResolveOpts } from "./resolve"
 
 export type Source = "declared" | "live" | "snapshot"
-
-/** Pretty-print indent for `--json` output. */
-const JSON_INDENT = 2
 
 /** The three source flags shared by `sc <kind> ls`/`info`. */
 const srcOpts = (c: Command): Command =>

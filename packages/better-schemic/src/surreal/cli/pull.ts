@@ -14,7 +14,7 @@ import {
   type RenderedUnit,
   type ResolvedConfig,
 } from "../../core"
-import { stripNullGuard } from "../ddl"
+import { ASYNC_DEFAULT_MAXDEPTH, ASYNC_DEFAULT_RETRY, stripNullGuard } from "../ddl"
 import { formatForAssert, readsClientValue } from "../pure"
 import { splitTopUnion, topLevelSplitOnce } from "../surql-type-expr"
 
@@ -75,7 +75,6 @@ function renderPerms(
   const allTrue = vals.every((v) => v === true)
   const allFalse = vals.every((v) => v === false || v === undefined)
   if (defaultFull ? allTrue : allFalse) return null
-  // matches the default
   if (allTrue) return "true"
 
   if (allFalse) return "false"
@@ -250,7 +249,6 @@ function makeResolver(graph: Map<string, Set<string>>, pulled: Set<string>) {
     if (target === from) return "self"
 
     if (!pulled.has(target)) return "string"
-    // not pulled — can't import it
     return reach(target).has(from) ? "string" : "direct" // cycle → string, else import
   }
 }
@@ -716,14 +714,13 @@ function renderTableConst(t: StructTable, ctx: RenderCtx): { code: string; facto
       ev.then.length === 1
         ? tpl(ev.then[0], "    ")
         : `[${ev.then.map((e) => tpl(e, "    ")).join(", ")}]`
-    // `async`: drop the materialized retry=1/maxdepth=3 defaults — a bare ASYNC regenerates as `true`,
+    // `async`: drop SurrealDB's materialized defaults — a bare ASYNC regenerates as `true`,
     // otherwise the non-default knobs keep them.
     let asyncOpt = ""
     if (ev.async) {
-      const DEFAULT_MAX_DEPTH = 3
       const knobs = [
-        ev.retry !== undefined && ev.retry !== 1 ? `retry: ${ev.retry}` : "",
-        ev.maxdepth !== undefined && ev.maxdepth !== DEFAULT_MAX_DEPTH
+        ev.retry !== undefined && ev.retry !== ASYNC_DEFAULT_RETRY ? `retry: ${ev.retry}` : "",
+        ev.maxdepth !== undefined && ev.maxdepth !== ASYNC_DEFAULT_MAXDEPTH
           ? `maxDepth: ${ev.maxdepth}`
           : "",
       ].filter(Boolean)

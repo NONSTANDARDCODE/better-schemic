@@ -372,7 +372,9 @@ describe("async encode (recursive encoder)", () => {
     } catch (error) {
       caughtVoid0 = error
     }
-    expect(caughtVoid0).toBeDefined()
+    expect(caughtVoid0).toBeInstanceOf(z.ZodError)
+    const issues = (caughtVoid0 as z.ZodError).issues
+    expect(issues.map((i) => i.path.join("."))).toContain("name")
   })
 })
 

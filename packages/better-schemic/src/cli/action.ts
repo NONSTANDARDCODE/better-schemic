@@ -10,10 +10,10 @@ import { fail, style } from "../core"
 const debugEnabled = (): boolean =>
   !!process.env.BETTER_SCHEMIC_DEBUG || !!process.env.SCHEMIC_DEBUG
 
-const errMsg = (err: unknown): string => (err instanceof Error ? err.message : safeText(err))
+export const errMsg = (err: unknown): string => (err instanceof Error ? err.message : safeText(err))
 
 // JSON.stringify declares `string` but yields undefined for functions/symbols at runtime.
-const stringify = (value: unknown): string | undefined => JSON.stringify(value)
+export const stringify = (value: unknown): string | undefined => JSON.stringify(value)
 
 /** Stringify an unknown thrown value without relying on Object's default `[object Object]`. */
 function safeText(v: unknown): string {
@@ -27,7 +27,7 @@ const MAX_CAUSE_DEPTH = 8
 
 /** The CLI's single exit seam — a forced exit so lingering SDK handles can't hold the process open. */
 const exitProcess = process.exit.bind(process)
-const exit: (code?: null | number | string) => never = (code) =>
+export const exit: (code?: null | number | string) => never = (code) =>
   Reflect.apply(exitProcess, undefined, [code])
 
 /** Run `action`, then exit (0 on success / the set exitCode; 1 on a thrown error, printed cleanly). */

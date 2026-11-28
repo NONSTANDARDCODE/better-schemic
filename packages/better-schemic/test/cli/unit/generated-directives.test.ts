@@ -113,27 +113,27 @@ describe("writeIgnores", () => {
     writeFileSync(path.join(root, "knip.json"), `${JSON.stringify({ ignore: ["existing/**"] })}\n`)
     writeFileSync(path.join(root, ".gitignore"), "node_modules\n")
     const paths = ["src/db/generated/types.ts"]
+    const expectedIgnores = [
+      "existing/**",
+      ".better-schemic/**",
+      "src/db/generated/**",
+      "src/db/generated/types.ts",
+    ]
 
     const first = writeIgnores(root, paths, { knipAutoWrite: true })
     expect(first.written).toEqual(["knip.json", ".gitignore"])
-    expect(readJson(path.join(root, "knip.json")).ignore).toEqual([
-      "existing/**",
-      ...first.suggested,
-    ])
+    expect(readJson(path.join(root, "knip.json")).ignore).toEqual(expectedIgnores)
     expect(readOnce(path.join(root, ".gitignore"))).toBe(
-      `node_modules\n${first.suggested.join("\n")}\n`,
+      `node_modules\n.better-schemic/**\nsrc/db/generated/**\nsrc/db/generated/types.ts\n`,
     )
 
     const knipBefore = readOnce(path.join(root, "knip.json"))
     const second = writeIgnores(root, paths, { knipAutoWrite: true })
     expect(second.written).toEqual([])
     expect(readOnce(path.join(root, "knip.json"))).toBe(knipBefore)
-    expect(readJson(path.join(root, "knip.json")).ignore).toEqual([
-      "existing/**",
-      ...first.suggested,
-    ])
+    expect(readJson(path.join(root, "knip.json")).ignore).toEqual(expectedIgnores)
     expect(readOnce(path.join(root, ".gitignore"))).toBe(
-      `node_modules\n${first.suggested.join("\n")}\n`,
+      `node_modules\n.better-schemic/**\nsrc/db/generated/**\nsrc/db/generated/types.ts\n`,
     )
   })
 

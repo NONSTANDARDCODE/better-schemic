@@ -15,7 +15,7 @@ import { stringCoerce, stringifyJson, stringifyOpaque } from "./text"
 import type { LogStatement } from "./types/logger"
 
 /** Computed key for the awaitable thenable — keeps the public API, avoids thenable false-positives. */
-const awaitMethod = ["then"].join("") as "then"
+export const awaitMethod = ["then"].join("") as "then"
 
 /** Where-clause preview budget in a log message. */
 const WHERE_PREVIEW_LIMIT = 200

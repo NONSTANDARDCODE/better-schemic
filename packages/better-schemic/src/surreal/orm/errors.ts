@@ -10,9 +10,7 @@
 
 /** Every structured failure code the `/orm` layer can report. */
 export type OrmErrorCode =
-  // results
   | "AssertionFailed"
-  // server / transport
   | "ClauseNotSupported"
   | "CreateOnlyViolation"
   | "CursorDirectionConflict"
@@ -22,24 +20,18 @@ export type OrmErrorCode =
   | "NotAuthenticated"
   | "ParseError"
   | "PermissionDenied"
-  // client-side validation
   | "PluginError"
   | "PolicyDenied"
   | "PolicyRequired"
   | "RecordAlreadyExists"
   | "RecordNotFound"
-  // tenant row-level security (the `plugins/tenant` preset + runtime plugin)
   | "RepositoryNotFound"
   | "ResultNotFound"
-  // create-/ append-tables (the `plugins/create-` runtime guard)
   | "ReturnNotSupported"
-  // declarative authorization policies (`plugins/policy`)
   | "SchemaInvalid"
   | "SerializationFailure"
-  // transactions
   | "TenantRequired"
   | "TenantViolation"
-  // API contract
   | "TransactionAlreadyActive"
   | "TransactionRollback"
   | "UniqueTargetRequired"

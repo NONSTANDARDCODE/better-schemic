@@ -13,6 +13,7 @@
 
 import { BoundQuery, Decimal, Duration, Geometry, RecordId, Table, Uuid } from "surrealdb"
 
+import { firstVerb, singleStatementBody } from "../sql-statement"
 import { stringCoerce, stringifyJson, stringifyOpaque } from "../text"
 import type {
   LogFormat,
@@ -105,9 +106,6 @@ const ICON_BY_VERB: Record<string, string> = {
   UPSERT: "✏️",
 }
 
-const firstVerb = (sql: string): string | undefined =>
-  /^\s*([A-Za-z]+)/u.exec(sql)?.[1]?.toUpperCase()
-
 /** Read the `BETTER_SCHEMIC_LOG` env into a logger input (`undefined` = not set). */
 function envInput(env: Record<string, string | undefined>): boolean | LogFormat | undefined {
   const raw = env.BETTER_SCHEMIC_LOG?.trim().toLowerCase()
@@ -181,8 +179,8 @@ export function createQueryLogger(options: LoggerOptions = {}): QueryLogger {
     planStatement(sql: string, durationMs: number, phase): string | undefined {
       if (!enabled || phase === "explain" || resolved.explain === false) return undefined
 
-      const body = sql.trim().replace(/;\s*$/u, "")
-      if (body.includes(";") || firstVerb(body) !== "SELECT") return undefined
+      const body = singleStatementBody(sql)
+      if (body === undefined || firstVerb(body) !== "SELECT") return undefined
 
       const wanted =
         resolved.explain === "all" ||

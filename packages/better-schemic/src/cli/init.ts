@@ -2,9 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import nodePath from "node:path"
 
 import type { Driver } from "../core"
-
-/** Pretty-print indent for generated JSON. */
-const JSON_INDENT = 2
+import { JSON_INDENT } from "../core/cli-kit/json"
 
 export type InitResult = {
   created: string[]

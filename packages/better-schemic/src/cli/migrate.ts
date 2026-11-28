@@ -42,8 +42,8 @@ import {
   writeSnapshot,
 } from "../core"
 
-/** One second in milliseconds — a migration tag collision bumps the timestamp by this much. */
-const MS_PER_SECOND = 1000
+import { MS_PER_SECOND } from "./constants"
+
 const nextSecond = (date: Date): Date => new Date(date.getTime() + MS_PER_SECOND)
 
 /**

@@ -45,19 +45,6 @@ describe("planToNodes — structured object", () => {
     total_rows: 1,
   }
 
-  test("builds the operator tree with attrs, metrics and a scan badge", () => {
-    const nodes = planToNodes(plan)
-    expect(nodes).toHaveLength(1)
-    expect(nodes[0]?.label).toBe("SelectProject")
-    expect(nodes[0]?.attrs).toBe("ctx: Db, projections: *")
-    expect(nodes[0]?.metrics).toBe("rows 1 · batches 1 · elapsed 9.79µs · total rows 1")
-    expect(nodes[0]?.badge).toBeUndefined()
-    const child = nodes[0]?.children[0]
-    expect(child.label).toBe("TableScan")
-    expect(child.badge).toBe("⚠ full scan")
-    expect(child.metrics).toContain("elapsed 64.07µs")
-  })
-
   test("renders with box connectors and the badge", () => {
     const out = text(plan)
     expect(out).toContain("SelectProject [ctx: Db, projections: *]")

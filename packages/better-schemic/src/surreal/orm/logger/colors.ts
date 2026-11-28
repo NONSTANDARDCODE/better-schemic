@@ -17,10 +17,6 @@ export type Palette = {
   readonly reset: string
 }
 
-// Re-exported here for the renderer's existing imports; the implementation lives in its own module
-// non-rendering observers never bundle the palette (see `detect-color.ts`).
-export { detectColor } from "./detect-color"
-
 /** Build a palette; a disabled palette's `paint` returns its input unchanged. */
 export function createPalette(enabled: boolean): Palette {
   return {

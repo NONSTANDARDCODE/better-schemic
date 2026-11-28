@@ -33,12 +33,18 @@ export type {
 export function compileIncludes(args: {
   readonly binds: Binds
   readonly include: unknown
-  readonly index: SchemaIndex
+  readonly index?: SchemaIndex
   readonly meta: ModelMeta
   readonly operation: string
 }): IncludeCompiled {
   const { binds, include, index, meta, operation } = args
   if (include === undefined || include === null) return EMPTY_INCLUDE
+
+  if (index === undefined) {
+    throw compileError("ValidationError", `${operation}: include needs the schema index.`, {
+      operation,
+    })
+  }
 
   if (!isPlainObject(include)) {
     throw compileError(

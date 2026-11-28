@@ -22,6 +22,7 @@ import {
   projectionKeys,
   redefinedPath,
 } from "./projection"
+import { KEYSET_ALIAS_PREFIX } from "./reserved"
 import { compileError, isTableMeta, pathSegments } from "./shared"
 
 /** Where one `orderBy` field rides in the result row. */
@@ -53,9 +54,6 @@ export type KeysetProjection = {
 export type KeysetField = {
   readonly field: string
 }
-
-/** The reserved alias prefix (`_keyset_0`, `_keyset_1`, …). */
-const ALIAS_PREFIX = "_keyset_"
 
 /**
  * Resolve where each ordered field rides + the aliases the projection must append.
@@ -93,7 +91,7 @@ export function keysetProjection(
       keys.push({ field })
       return
     }
-    const alias = `${ALIAS_PREFIX}${index}`
+    const alias = `${KEYSET_ALIAS_PREFIX}${index}`
     assertAliasFree(meta, form, alias, operation)
     aliases.push({ alias, path: field })
     keys.push({ alias, field })

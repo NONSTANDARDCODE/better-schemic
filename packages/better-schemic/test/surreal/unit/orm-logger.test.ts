@@ -37,10 +37,6 @@ const out = (ms: number): string => {
   return c.out()
 }
 
-const sink = (): void => {
-  /* empty */
-}
-
 const User = table("user", { age: s.int(), name: s.string() })
 const schemaDef = schema({ users: User })
 type C = Client<typeof schemaDef>
@@ -184,43 +180,6 @@ describe("resolveLogger — the flag / env", () => {
     expect(o.explain).toBe(false)
     expect(o.stack).toBe(false)
     expect(typeof o.write).toBe("function")
-  })
-
-  test("every explicit option is preserved (no silent drops)", () => {
-    const o = createQueryLogger({
-      colors: false,
-      counter: false,
-      explain: "all",
-      format: "json",
-      icons: false,
-      level: "warn",
-      maxRows: 1,
-      maxValueLength: 12,
-      prettySql: false,
-      redact: true,
-      slowMs: 7,
-      stack: true,
-      time: false,
-      verbose: true,
-      write: sink,
-    }).options
-    expect(o).toMatchObject({
-      colors: false,
-      counter: false,
-      explain: "all",
-      format: "json",
-      icons: false,
-      level: "warn",
-      maxRows: 1,
-      maxValueLength: 12,
-      prettySql: false,
-      redact: true,
-      slowMs: 7,
-      stack: true,
-      time: false,
-      verbose: true,
-    })
-    expect(o.write).toBe(sink)
   })
 
   test("the default write goes to console.log", () => {

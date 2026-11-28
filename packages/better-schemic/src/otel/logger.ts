@@ -33,6 +33,7 @@ import {
 } from "@opentelemetry/api"
 
 import { resolveLoggerOptions } from "../surreal/orm/logger/options"
+import { firstVerb } from "../surreal/orm/sql-statement"
 import type { QueryLogEvent, QueryLogger } from "../surreal/orm/types/logger"
 
 export type OtelLoggerConfig = {
@@ -62,11 +63,6 @@ const DEFAULT_MAX_QUERY_TEXT = 1000
 
 /** Truncate a span-status message (OTel exporters reject unbounded descriptions). */
 const MAX_STATUS_MESSAGE = 512
-
-/** The first SQL verb of a statement (`SELECT`, `INSERT`, …). */
-function firstVerb(sql: string | undefined): string | undefined {
-  return /^\s*([A-Za-z]+)/u.exec(sql ?? "")?.[1]?.toUpperCase()
-}
 
 /**
  * The operation name. A one-statement round-trip uses its verb (`SELECT`); a multi-statement batch

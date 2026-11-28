@@ -98,6 +98,5 @@ void describe("logger factory — runtime surface", () => {
 
   void it("resolveLogger is optional (off) and reads the env", () => {
     assertType<QueryLogger | undefined, ReturnType<typeof resolveLogger>>()
-    assertType<QueryLogger | undefined, ReturnType<typeof resolveLogger>>()
   })
 })

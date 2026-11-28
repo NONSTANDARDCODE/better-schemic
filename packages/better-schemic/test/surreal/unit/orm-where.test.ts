@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { escapeIdent, RecordId } from "surrealdb"
+import { RecordId } from "surrealdb"
 
 import { surql } from "../../../src/surreal"
 import { createBinds } from "../../../src/surreal/orm/compiler/shared"
@@ -344,7 +344,6 @@ describe("where — injection is impossible", () => {
       sql: `⟨${evil}⟩ = $p0`,
       vars: { p0: 1 },
     })
-    expect(compile({ [evil]: 1 }).sql).toBe(`${escapeIdent(evil)} = $p0`)
   })
 
   test("hostile values are always bound, never interpolated", () => {

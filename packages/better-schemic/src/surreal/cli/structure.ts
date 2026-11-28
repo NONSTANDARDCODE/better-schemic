@@ -471,7 +471,6 @@ function normFulltext(spec: string): string {
 
   let out = "FULLTEXT"
   if (m[1] && m[1] !== "like") out += ` ANALYZER ${m[1]}`
-  // a non-default analyzer remains
   const rest = m[2]
   const bm = /BM25(?:\(([^)]*)\))?/u.exec(rest)
   if (bm?.[1]) {
@@ -479,7 +478,6 @@ function normFulltext(spec: string): string {
     const BM25_ARG_COUNT = 2
     if (!(args.length === BM25_ARG_COUNT && args[0] === "1.2" && args[1] === "0.75"))
       out += ` BM25(${args.join(",")})`
-    // a non-default BM25 remains
   }
   if (/\bHIGHLIGHTS\b/u.test(rest)) out += " HIGHLIGHTS"
 
@@ -730,7 +728,6 @@ export function structuredSnapshot({
         const parent = byName.get(f.name.slice(0, -WILDCARD_SUFFIX_LENGTH))
         const parentIsArray = parent ? /\b(?:array|set)\b/u.test(parent.kind) : false
         if (parentIsArray && isTrivialElement(f)) return
-        // auto-created form → folded
       }
       const elem = elementOf.get(f.name)
       const field = elem ? { ...f, kind: foldArrayElement(f.kind, elem.kind) } : f

@@ -203,7 +203,6 @@ export function compileAggregateSelect(
     if (inner !== undefined) inners.push(inner)
 
     const expr = columns.of(path, out)
-    // One rule for both lowerings: an output name identical to its expression is not re-aliased.
     return expr === escapeIdent(out) ? expr : `${expr} AS ${escapeIdent(out)}`
   }
 

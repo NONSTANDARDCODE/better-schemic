@@ -303,7 +303,7 @@ function renderStep(step: ArithmeticStep, binds: Binds): string {
     // `when`/`coalesce` reject them for `at` before lowering (there is no field expression to
     // put inside IF, and the target is an index, not an array to seed).
     const pair = step.value as { index: number; value: unknown }
-    return `${field}[${nonNegativeIndex(pair.index)}] = ${renderValue(pair.value, binds, binds.ctx())}`
+    return `${field}[${pair.index}] = ${renderValue(pair.value, binds, binds.ctx())}`
   }
   const ctx = binds.ctx()
   const guard =
@@ -358,11 +358,6 @@ function elseBranch(value: unknown, field: string, binds: Binds, ctx: Ctx): stri
     return `THROW s"adjustment guard failed on ${field.replaceAll(/["\\]/gu, "\\$&")}"`
 
   return renderValue(value, binds, ctx)
-}
-
-/** An array index in a `SET f[n]` assignment (the compiler already validated it as an integer). */
-function nonNegativeIndex(index: number): number {
-  return index
 }
 
 export function setBody(

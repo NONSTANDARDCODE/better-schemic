@@ -24,6 +24,7 @@ import {
   baseColumn,
   type Binds,
   coerceRecordValue,
+  COMPARE_SYMBOLS,
   compileError,
   describeValue,
   isArrayPath,
@@ -410,13 +411,13 @@ function compileOperator(context: FieldFilterContext, op: string, operand: unkno
       return `NOT (${compileOperators(context, operators)})`
     }
     case "lt":
-      return `${path} < ${value()}`
+      return `${path} ${COMPARE_SYMBOLS.lt} ${value()}`
     case "lte":
-      return `${path} <= ${value()}`
+      return `${path} ${COMPARE_SYMBOLS.lte} ${value()}`
     case "gt":
-      return `${path} > ${value()}`
+      return `${path} ${COMPARE_SYMBOLS.gt} ${value()}`
     case "gte":
-      return `${path} >= ${value()}`
+      return `${path} ${COMPARE_SYMBOLS.gte} ${value()}`
     case "between":
     case "inRange": {
       const [a, b] = bounds(op, operand)
@@ -514,13 +515,7 @@ function compileAnyAll(prefix: "*" | "?", context: FieldFilterContext, operand: 
       { field },
     )
   }
-  const SYMBOLS: Record<string, string> = {
-    equals: "=",
-    gt: ">",
-    gte: ">=",
-    lt: "<",
-    lte: "<=",
-  }
+  const SYMBOLS: Record<string, string> = COMPARE_SYMBOLS
   const parts: string[] = []
 
   Object.entries(operand).forEach(([op, bound]) => {

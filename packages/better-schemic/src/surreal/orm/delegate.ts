@@ -23,7 +23,7 @@ import { type PluginPipeline, RuntimeOperation } from "./plugins"
 import { createReadOperations } from "./reads"
 import type { BatchResult, SqlPreview } from "./results"
 import type { OperationContext } from "./types/context"
-import type { OperationKind } from "./types/hooks"
+import type { DelegateOperation, OperationKind } from "./types/hooks"
 import type { QueryLogger } from "./types/logger"
 import type { PluginArgs, PluginList, PluginModelExtras, PluginState } from "./types/plugins"
 import type { AnyRelationDef, AnyTableDef, SchemaInput } from "./types/schema"
@@ -135,34 +135,8 @@ export type DelegateContext = {
   readonly pluginState?: PluginState
 }
 
-/** The operations exposed as server-free previews on `delegate.$sql`. */
-type PreviewOperation =
-  | "aggregate"
-  | "count"
-  | "create"
-  | "createMany"
-  | "cursor"
-  | "delete"
-  | "deleteMany"
-  | "exists"
-  | "findFirst"
-  | "findMany"
-  | "findOne"
-  | "findUnique"
-  | "insert"
-  | "insertMany"
-  | "paginate"
-  | "patch"
-  | "relate"
-  | "relateMany"
-  | "unrelate"
-  | "unrelateMany"
-  | "update"
-  | "updateEach"
-  | "updateMany"
-  | "upsert"
-  | "upsertDelta"
-  | "upsertMany"
+/** Every delegate operation has a server-free preview on `delegate.$sql`. */
+type PreviewOperation = DelegateOperation
 
 /** The exact operation signature, with the result replaced by a synchronous SQL preview. */
 export type SqlPreviewDelegate<D> = {
@@ -196,17 +170,7 @@ export type Delegate<
   $withoutPlugins(): Delegate<TD, S, P>
   /** A clone of the delegate with `patch` merged into its plugin state. */
   $withState(state: PluginState): Delegate<TD, S, P>
-  /**
-   * Grouped combines — `count()`, `math::*` and `array::*` with `GROUP BY`/`GROUP ALL`.
-   *
-   * ```ts
-   * const byCity = await client.users.combine({
-   *   select: { city: "address.city", _count: true, avgAge: { avg: "age" } },
-   *   groupBy: ["address.city"],
-   *   orderBy: [{ _count: "desc" }],
-   * });
-   * ```
-   */
+  /** Grouped reads — `count()`, `math::*` and `array::*` with `GROUP BY`/`GROUP ALL`. */
   aggregate<const A extends WithPluginArgs<AggregateArgs<TD, S>, P, "aggregate">>(
     args: A,
   ): ReadResult<AggregateShape<TD, A["select"]>[], A>

@@ -18,6 +18,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Changes
 
 ## [Unreleased]
 
+### Changed
+- **Typecheck reads the source, not the build artifact** (repo): the root `tsconfig.json` now sets `customConditions: ["bun"]`, so workspace self-imports resolve to `src/*.ts` instead of stale `lib/*.d.ts`. `bun check` no longer depends on a fresh build and no longer reports two incompatible `KindRegistry` identities.
+- **One operation catalog** (runtime/ORM): `src/surreal/orm/operations.ts` derives every operation name from the `reads.ts`/`writes.ts` runtime tables and owns the single family map. Hooks, `$sql` previews and public operation types now fail to compile when a new operation is added in only one place. Graph traversal is registered as an observable `query` operation.
+- **Graph reads share the prepared-read pipeline** (ORM): traversal results now honor hooks, per-call context, `compileOnly`, `.explain()` and `.toSQL()` like every other read, instead of re-implementing (and silently dropping) them. Covered by a regression test in `test/surreal/unit/orm-graph.test.ts`.
+- **One home for duplicated literals** (repo): watch debounce, `ASYNC`/sequence defaults, JSON indent, CLI argv/config constants, reserved `_split_`/`_keyset_` aliases and comparison symbols are now exported constants rather than copies that drift.
+- **One SQL statement parser** (ORM/logger/otel): `firstVerb`/`singleStatementBody` in `src/surreal/orm/sql-statement.ts` replace four independent verb/`;`-scanning implementations.
+- **One CLI exit/error seam** (CLI): `cli/action.ts` owns `errMsg`, `stringify` and `exit`; `cli/index.ts` reuses them instead of keeping a second copy. The `--config`/`-c` spelling is shared by commander and the pre-parse argv scan.
+
+### Removed
+- **Surplus seams** (repo): identity/unused wrappers and parameters (`nonNegativeIndex`, `zObject`, `Binds.ctx(row)`, the unused `_operation` argument, `builder._binds`, the fabricated `EMPTY_INDEX`, `defineBuild`, `displayName`, the dead `--no-deploy` usage line and the logger `detectColor` pass-through).
+- **Restating comments** (repo): ~61 micro-labels, section banners and stale "old code used to…" notes that only repeated the implementation. Comments recording SurrealDB/SDK behavior and active workarounds were kept.
+- **Tests that could not catch a bug** (test): five dominated/tautological assertions and six tests coupled to private helpers were removed or rewritten into behavioral assertions; `bun check` and the existing behavior suites remain the guards.
+
 ## [0.1.0-beta.7] - 2026-11-24
 
 ### Changed

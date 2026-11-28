@@ -43,7 +43,6 @@ const ROOT = nodePath.join(import.meta.dir, "..")
 // gets a matching pair.
 const ORDER = ["better-schemic", "create-better-schemic"]
 const pkgDir = (p: string): string => nodePath.join(ROOT, "packages", p)
-const displayName = (p: string): string => p
 
 // `next` -> bump the trailing .N of the current version (0.1-beta.1 -> 0.1-beta.2),
 // skipping any candidate already published to npm (local manifests can lag the registry, and a
@@ -115,17 +114,15 @@ const abort = async (msg: string): Promise<never> => {
   process.exit(1)
 }
 
-// 1. set every package's version (targeted edit — don't reformat the file)
 await Promise.all(
   ORDER.map(async (p) => {
     const path = nodePath.join(pkgDir(p), "package.json")
     const txt = await Bun.file(path).text()
     await Bun.write(path, txt.replace(/"version":\s*"[^"]*"/u, `"version": "${version}"`))
-    console.log(`${dryRun ? "would set" : "set"} ${displayName(p)} -> ${version}`)
+    console.log(`${dryRun ? "would set" : "set"} ${p} -> ${version}`)
   }),
 )
 
-// 2. rebuild the lockfile so `workspace:*` rewrites to the NEW version (a bare bump won't refresh it)
 console.log("rebuilding lockfile...")
 await $`rm -f ${nodePath.join(ROOT, "bun.lock")}`
 await $`bun install`.cwd(ROOT).quiet()
@@ -158,7 +155,7 @@ if (dryRun) {
 // packages are alpha- — the newest alpha must stay the default install (see the header).
 await ORDER.reduce(async (previous, p) => {
   await previous
-  console.log(`publishing ${displayName(p)}@${version}...`)
+  console.log(`publishing ${p}@${version}...`)
   await $`bun publish --tag latest`.cwd(pkgDir(p))
 }, Promise.resolve())
 console.log(

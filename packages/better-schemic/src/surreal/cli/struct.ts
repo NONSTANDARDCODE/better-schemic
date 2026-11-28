@@ -6,7 +6,7 @@
 // Status: normalize() + deep-equal. fromTableDef() / fromInfo() lowerings land next (the latter is
 // today's introspectStructured). This module does NOT touch the live `diff --live` path yet.
 
-import { forcesBareType } from "../ddl"
+import { forcesBareType, SEQ_DEFAULT_BATCH, SEQ_DEFAULT_START } from "../ddl"
 import { splitTopUnion, topLevelSplitOnce } from "../surql-type-expr"
 
 import type {
@@ -105,8 +105,6 @@ const FIELD_OPS = ["select", "create", "update"] as const
 
 /** The DEFINE EVENT THEN field name, assembled so the object isn't statically read as thenable. */
 const THEN_KEY = ("th" + "en") as "then"
-/** SurrealDB's materialized BATCH default for a `DEFINE SEQUENCE`. */
-const DEFAULT_SEQUENCE_BATCH = 1000
 /** Characters consumed by a backslash escape inside a string literal. */
 const ESCAPE_STEP = 2
 
@@ -361,7 +359,6 @@ function collapseWs(s: string): string {
       scan(i + 1)
       return
     }
-    // No space BEFORE closers/separators; none right AFTER an opener.
     if (c === ")" || c === "]" || c === "," || c === ";") pendingSpace = false
 
     if (pendingSpace && last() !== "(" && last() !== "[") out += " "
@@ -493,9 +490,9 @@ export function normalizeAccess(a: StructAccess): StructAccess {
  * authored minimal sequence deep-compares equal to the introspected form. */
 export function normalizeSequence(s: StructSequence): StructSequence {
   const out: StructSequence = { name: s.name }
-  if (s.batch !== undefined && s.batch !== DEFAULT_SEQUENCE_BATCH) out.batch = s.batch
+  if (s.batch !== undefined && s.batch !== SEQ_DEFAULT_BATCH) out.batch = s.batch
 
-  if (s.start !== undefined && s.start !== 0) out.start = s.start
+  if (s.start !== undefined && s.start !== SEQ_DEFAULT_START) out.start = s.start
 
   if (s.timeout !== undefined) out.timeout = s.timeout
 

@@ -7,14 +7,11 @@ import { compileGraph, type GraphStep } from "./compiler/graph"
 import { createBinds, isTableMeta } from "./compiler/shared"
 import { decodeRows } from "./decode"
 import type { DelegateContext } from "./delegate"
-import { execute, type Statement } from "./execute"
 import type { ModelMeta, SchemaIndex } from "./meta"
-import { attachExplain, type ExplainKey, type ExplainResult, lazyResult } from "./results"
+import { finishRead, type PreparedRead } from "./reads"
+import { awaitMethod, type ExplainResult } from "./results"
 import { stringCoerce } from "./text"
 import type { AnyRelationDef } from "./types/schema"
-
-/** Computed key for the awaitable thenable — keeps the public API, avoids thenable false-positives. */
-const awaitMethod = ["then"].join("") as "then"
 
 type Direction = "both" | "in" | "out"
 
@@ -388,21 +385,11 @@ function finishGraph(
     else arr = [raw]
     return decodeRows(arr, compiled.finalMeta, compiled.spec, ctx.index)
   }
-  const prepared: {
-    readonly context: undefined
-    readonly decode: typeof decode
-    readonly explain: false
-    readonly hookMeta: undefined
-    readonly meta: ModelMeta
-    readonly operation: string
-    readonly resultMode: "many"
-    readonly statements: readonly { readonly key: ExplainKey; readonly statement: Statement }[]
-    readonly where: undefined
-  } = {
-    context: undefined,
+  // Graph reads use the prepared-read pipeline: hooks, per-call context, EXPLAIN, `.toSQL()` and
+  // `compileOnly` all live there, not in this module.
+  const prepared: PreparedRead = {
     decode,
     explain: false,
-    hookMeta: undefined,
     meta: compiled.finalMeta,
     operation: "graph",
     resultMode: "many",
@@ -412,43 +399,8 @@ function finishGraph(
         statement: { sql: compiled.sql, vars: compiled.binds.vars },
       },
     ],
-    where: undefined,
   }
-  const runPrepared = async (): Promise<unknown[]> => {
-    const out = await execute(ctx.conn, {
-      debug: ctx.debug,
-      logger: ctx.logger,
-      operation: prepared.operation,
-      statements: prepared.statements.map((entry) => entry.statement),
-      table: prepared.meta.name,
-    })
-    return prepared.decode(out.rows)
-  }
-  const explainPrepared = async (): Promise<ExplainResult> => {
-    const out = await execute(ctx.conn, {
-      debug: ctx.debug,
-      logger: ctx.logger,
-      operation: prepared.operation,
-      statements: prepared.statements.map((entry) => ({
-        sql: `EXPLAIN ${entry.statement.sql}`,
-        vars: entry.statement.vars,
-      })),
-      table: prepared.meta.name,
-    })
-    return {
-      driver: "surrealdb" as const,
-      ignoredOptions: [],
-      operation: prepared.operation,
-      statements: prepared.statements.map((entry, index) => ({
-        key: entry.key,
-        plan: out.rows[index],
-        surql: entry.statement.sql,
-        vars: entry.statement.vars ?? {},
-      })),
-    }
-  }
-  const result = lazyResult(() => runPrepared())
-  return attachExplain(result, () => explainPrepared())
+  return finishRead(ctx, prepared) as Promise<unknown[]> & { explain(): Promise<ExplainResult> }
 }
 
 /** Node proxy: field reads become refs, `.match()` becomes a guarded expression or projection. */

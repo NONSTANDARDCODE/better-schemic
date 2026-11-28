@@ -259,7 +259,6 @@ export function mergeUnits(
   const mod = parseModule(existingSrc)
   const body = asMod(mod).$ast.body
 
-  // Index existing exported consts by name.
   const existing = new Map<string, AstNode>()
   body.forEach((node) => {
     const name = exportConstName(node)
@@ -270,7 +269,6 @@ export function mergeUnits(
   const desiredNames = new Set(units.map((u) => u.exportName))
 
   units.forEach((unit) => {
-    // Parse the freshly-rendered unit to lift its statement node.
     const unitBody = asMod(parseModule(unit.code)).$ast.body
     const desiredNode = unitBody.find((n) => exportConstName(n) === unit.exportName)
     if (!desiredNode) return
@@ -278,7 +276,6 @@ export function mergeUnits(
 
     const prior = existing.get(unit.exportName)
     if (prior) {
-      // Table/relation: reconcile fields. Functions/access are atomic (whole-const replace).
       if (unit.kind === "table")
         reconcileFields(prior, desiredNode, unit.exportName, opts.keepLocalFields, localOnly)
       // Preserve a user's leading comment above the const (the renderer emits none for tables;

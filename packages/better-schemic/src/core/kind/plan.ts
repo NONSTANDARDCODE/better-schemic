@@ -127,7 +127,6 @@ export function orderObjects<T extends OrderNode>(
     n.deps.forEach((d) => {
       const dk = refKey(d)
       if (!byKey.has(dk)) return
-      // external dep -> not a constraint within this set
       indeg.set(nk, (indeg.get(nk) ?? 0) + 1)
       dependents.get(dk)?.push(nk)
     })
@@ -164,7 +163,6 @@ export function orderObjects<T extends OrderNode>(
     return done.has(key(top)) ? drain(heap) : top
   }
   return Array.from({ length: nodes.length }, (): T => {
-    // Prefer a child of the open cluster (readability), else the best-ranked ready node.
     const next = (group === undefined ? undefined : drain(byOwner.get(group))) ?? drain(ready)
     if (!next) {
       throw new Error(
@@ -176,7 +174,6 @@ export function orderObjects<T extends OrderNode>(
     }
     done.add(key(next))
     if (!next.owner) group = key(next)
-    // a top-level object opens a new cluster
     ;(dependents.get(key(next)) ?? []).forEach((dep) => {
       const left = (indeg.get(dep) ?? 1) - 1
       indeg.set(dep, left)

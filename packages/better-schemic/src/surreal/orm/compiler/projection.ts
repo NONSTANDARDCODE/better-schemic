@@ -295,7 +295,7 @@ function buildStarSchema(
     shape[field] = z.unknown().optional()
   })
 
-  let schema: z.ZodType = zObject(shape)
+  let schema: z.ZodType = z.object(shape)
   if (omit.length > 0) schema = (schema as unknown as { partial(): z.ZodType }).partial()
 
   byKey.set(key, schema)
@@ -458,11 +458,6 @@ export function projectionKeys(form: ProjectionForm): ReadonlySet<string> {
   })
 
   return keys
-}
-
-/** `z.object` with a loose shape (the runtime schema, not the branded generic). */
-function zObject(shape: Record<string, z.ZodType>): z.ZodType {
-  return z.object(shape)
 }
 
 /** Compile one `select` object entry (field, path, alias, sub-object or expression). */

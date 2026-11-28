@@ -326,7 +326,6 @@ export function blockThen(e: Expr): string {
   })
   const out = state.out.trim()
   if (out.startsWith("{") && out.endsWith("}")) return out
-  // author-braced — already canonical
 
   const stripped = stripTrailingSemis(out, [...state.semis])
   return stripped.semis.length > 0 ? `{ ${stripped.out}; }` : stripped.out
@@ -956,7 +955,6 @@ export function emitStatements(
       if (idx.unique) spec += " UNIQUE"
 
       if (idx.spec) spec += ` ${idx.spec}`
-      // HNSW/DISKANN/FULLTEXT
     }
     const comment = idx.comment ? ` COMMENT ${JSON.stringify(idx.comment)}` : ""
     out.push({

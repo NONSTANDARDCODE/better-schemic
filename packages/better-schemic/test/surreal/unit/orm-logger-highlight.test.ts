@@ -8,11 +8,11 @@ import { describe, expect, test } from "bun:test"
 
 import {
   createPalette,
-  detectColor,
   padEnd,
   stripAnsi,
   visibleWidth,
 } from "../../../src/surreal/orm/logger/colors"
+import { detectColor } from "../../../src/surreal/orm/logger/detect-color"
 import { highlightSurql, sqlLines, tokenizeSurql } from "../../../src/surreal/orm/logger/highlight"
 
 const kinds = (sql: string): string[] => tokenizeSurql(sql).map((t) => t.kind)

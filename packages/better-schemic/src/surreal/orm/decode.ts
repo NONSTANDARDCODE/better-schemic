@@ -525,7 +525,6 @@ function shapeOf(schema: z.ZodType): FieldShape {
   let def = defOf(schema as unknown as Record<string, unknown>)
   let optional = false
   let nullable = false
-  // Unwrap optional/nullable: a present value decodes as the inner type.
 
   const unwrapDef = (current: ZodDefShape): ZodDefShape => {
     if ((current.type === "optional" || current.type === "nullable") && current.innerType) {

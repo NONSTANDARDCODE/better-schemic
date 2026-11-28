@@ -69,7 +69,6 @@ function parseAnchor(anchor: unknown): unknown {
     if (idx > 0) {
       const table = anchor.slice(0, idx)
       const id = anchor.slice(idx + 1)
-      // Strip surrounding angle brackets if present.
       const bare = id.startsWith("⟨") && id.endsWith("⟩") ? id.slice(1, -1) : id
       try {
         return new RecordId(table, bare)
@@ -85,14 +84,13 @@ export function compileGraph(
   meta: ModelMeta,
   ctx: { readonly index: SchemaIndex },
   anchor: unknown,
-  builder: GraphBuilderState & { readonly _binds?: Binds },
+  builder: GraphBuilderState,
   binds: Binds,
   operation = "graph",
 ): CompiledGraph {
   const index = ctx.index
 
   const activeSteps = builder.repeat ? builder.repeat.steps : builder.steps
-  // Resolve steps' filters into SQL using the shared binds.
   const steps = activeSteps.map((s) => ({ ...s }))
 
   steps.forEach((step) => {
@@ -155,7 +153,6 @@ export function compileGraph(
       if (sql) step.targetFilter = mergeFilter(step.targetFilter, sql)
     }
     if (owned.fragment) {
-      // fragment → target side
       const sql = compileWhere(owned.fragment, binds, {
         index,
         meta: tms[0],
@@ -165,7 +162,6 @@ export function compileGraph(
     }
   })
 
-  // Final node meta.
   let finalMeta: ModelMeta = meta
   const lastStepSource = builder.repeat ? builder.repeat.steps : steps
   const last = lastStepSource.at(-1)
@@ -179,7 +175,6 @@ export function compileGraph(
     }
   }
 
-  // Final where (object or Expr) → target filter on last step, or anchor-level.
   let finalWhereSql: string | undefined
   if (builder.finalWhere !== undefined && builder.finalWhere !== null) {
     if (isExpr(builder.finalWhere)) {
@@ -218,7 +213,6 @@ export function compileGraph(
     } else last.targetFilter = mergeFilter(last.targetFilter, finalWhereSql)
   }
 
-  // Rebuild path after mutating last step's targetFilter.
   const finalStepPath = targetSteps
     .map((s) =>
       edgeTraversal({
@@ -231,7 +225,6 @@ export function compileGraph(
     )
     .join("")
 
-  // Repeat wrapper (rebuild).
   let finalPath: string
   if (builder.repeat) {
     const r = builder.repeat
@@ -260,12 +253,10 @@ export function compileGraph(
     finalPath = `{${range}${suffix}}(${finalStepPath})`
   } else finalPath = finalStepPath
 
-  // Select handling.
   let selectArg: unknown = builder.select
   if (typeof selectArg === "function") {
     const nodeProxy = makeNodeProxy()
     const res = (selectArg as (n: unknown) => unknown)(nodeProxy)
-    // convert FieldRefs to fragments
     selectArg = convertSelect(res)
   }
 

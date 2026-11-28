@@ -1,6 +1,6 @@
-import { defineBuild } from "../../scripts/build"
+import type { PackageBuild } from "../../scripts/build"
 
-export default defineBuild({
+export default {
   dts: "tsconfig.build.json",
   entry: [
     // --- the authoring surface (side-effect-free) ---
@@ -37,4 +37,4 @@ export default defineBuild({
   // the CLI entry is a bin — the shebang must NOT land on the library entries.
   shebang: true,
   shebangEntries: ["src/cli/index.ts"],
-})
+} satisfies PackageBuild

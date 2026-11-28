@@ -30,7 +30,7 @@ const opt = (n: string, d: string): string => {
 }
 
 if (!branch) {
-  console.error("usage: bun scripts/land.ts <branch> [--remote origin] [--no-test] [--no-deploy]")
+  console.error("usage: bun scripts/land.ts <branch> [--remote origin] [--no-test] [--deploy]")
   process.exit(1)
 }
 
@@ -55,7 +55,6 @@ const die = (msg: string): never => {
   process.exit(1)
 }
 
-// --- preflight: a clean main checkout ----------------------------------------------------------
 // (the gate phase re-execs AFTER the merge, so the preflight runs in the first phase)
 if (!GATE_PHASE) {
   if (git("rev-parse", "--abbrev-ref", "HEAD") !== "main")
@@ -81,7 +80,6 @@ if (!GATE_PHASE) {
   }
 }
 
-// --- locate + rebase the branch --------------------------------------------------------------
 function worktreeOf(b: string): null | string {
   const block = git("worktree", "list", "--porcelain")
     .split("\n\n")
@@ -148,7 +146,6 @@ if (!GATE_PHASE) {
   process.exit(0)
 }
 
-// --- gate: never ship red --------------------------------------------------------------------
 if (!flag("--no-test")) {
   console.log("gate: install + build + typecheck + test + lint + knip workspace...")
   try {
@@ -178,7 +175,6 @@ if (!flag("--no-test")) {
   }
 }
 
-// --- push + clean up the worktree/branch -----------------------------------------------------
 gitIO("push", remote, "main")
 if (wt) {
   gitIO("worktree", "remove", "--force", wt)
@@ -199,7 +195,6 @@ try {
 }
 console.log(`landed ${branch}.`)
 
-// --- deploy (OPT-IN) -------------------------------------------------------------------------
 // Default is ACCUMULATE: landing does NOT deploy. Releases cut them explicitly on Manuel's confirm
 // (`bun scripts/release.ts next`). Pass --deploy to land+ship in one step (the old CD behavior).
 if (!flag("--deploy")) {

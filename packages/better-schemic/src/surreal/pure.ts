@@ -849,7 +849,6 @@ export class SField<
   size(value: number, params?: unknown): SField<S, Flags> {
     return this.chain("size", value, params)
   }
-  // string patterns / transforms
   regex(re: RegExp | string, params?: unknown, flags?: string): SField<S, Flags> {
     return this.chain("regex", compileRegex(re, flags), params)
   }
@@ -1530,7 +1529,6 @@ function mapRecordSchemaTree(
     Object.entries(shape).forEach(([key, child]) => {
       const childField = fields?.[key]
       const mapped = mapRecordSchemaTree(childField?.schema ?? child, mapCore)
-      // A nested field's DDL metadata rides along with its mapped schema.
       if (childField) {
         nextFields[key] = mapped.changed
           ? new SField(mapped.schema, childField.surreal)

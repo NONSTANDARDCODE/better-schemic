@@ -91,6 +91,7 @@ describe("range() — uses", () => {
     expect(query).toMatch(/FOR \$y IN \$\w+\.\.=\$\w+ \{ CREATE ev SET year = \$y \}/u)
   })
 
+  // Checked by `bun check`; a runtime assertion would add nothing.
   test("a range DENOTES its span, so the loop var is number (not the literal bounds)", () => {
     // Guards the `const T` trap: `Range<2020 | 2022>` would type `$y` as `2020 | 2022` and
     // omit 2021 — the loop does yield it.
@@ -99,6 +100,5 @@ describe("range() — uses", () => {
       const _probe_99 = _numeric
       return surql`RETURN 1`
     })
-    expect(true).toBe(true)
   })
 })

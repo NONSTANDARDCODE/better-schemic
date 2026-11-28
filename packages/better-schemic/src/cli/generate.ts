@@ -12,6 +12,7 @@ import type { ResolvedConfig } from "../core"
 import { type GeneratedOpts, ignorePatterns, writeIgnores } from "../core/cli-kit/generated"
 
 import { compileAotWith, type CompileResult } from "./compile"
+import { WATCH_DEBOUNCE_MS } from "./constants"
 import { generateOrmWith } from "./generate-orm"
 import { resolveOne, type ResolveOpts } from "./resolve"
 
@@ -42,8 +43,8 @@ const MODULE_SPEC = (from: string, to: string): string => {
 
 const INSTALL_MARKER = "// better-schemic:aot-install"
 
-/** Collapse a burst of file events into one re-run; the delay is a default value, not a magic number. */
-const debounce = (run: () => void, delay = 150): (() => void) => {
+/** Collapse a burst of file events into one re-run. */
+const debounce = (run: () => void, delay = WATCH_DEBOUNCE_MS): (() => void) => {
   let timer: ReturnType<typeof setTimeout> | undefined
   return () => {
     if (timer) clearTimeout(timer)

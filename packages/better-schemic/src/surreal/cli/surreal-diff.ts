@@ -208,7 +208,6 @@ export function diffSnapshots(prev: Snapshot, next: Snapshot): Diff {
   const prevS = prev.statements
   const nextS = next.statements
 
-  // Group output by table: tables in snapshot order, each followed by its own fields/indexes.
   const tableOrder = new Map<string, number>()
   ;[...Object.values(nextS), ...Object.values(prevS)].forEach((s) => {
     const t = tableOf(s)
@@ -244,7 +243,6 @@ export function diffSnapshots(prev: Snapshot, next: Snapshot): Diff {
       const a = prevIdx.get(k)
       const b = nextIdx.get(k)
       if (a !== undefined && b !== undefined && deepEqual(a, b)) return
-      // cosmetic-
     }
     changed.push({ next: s, old: prevS[k] })
   })
@@ -274,7 +272,6 @@ export function diffSnapshots(prev: Snapshot, next: Snapshot): Diff {
     .sort((a, b) => byCreate(a.next, b.next))
     .forEach((c) => down.push(...changeDown(c.old, c.next)))
 
-  // Structured display items, grouped by table (table → its fields → its indexes).
   const tagged: { item: DiffItem; sort: [number, number] }[] = []
   const at = (s: DefineStatement): [number, number] => [ord(s), RANK[s.kind]]
   removed
@@ -351,7 +348,6 @@ const indent = (stmts: string[]): string => {
     const t = stmtTable(s)
     if (prev !== undefined && t !== prev) out.push("")
 
-    // Line-aware: a FORMATTED (multi-line) statement indents every line.
     out.push(
       s
         .split("\n")

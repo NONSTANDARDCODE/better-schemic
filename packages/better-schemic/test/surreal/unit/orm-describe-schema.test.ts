@@ -131,7 +131,6 @@ describe("describeSchema()", () => {
 
   test("accepts a plain key→def object and is fully JSON-safe", () => {
     const described = describeSchema({ users: User })
-    expect(() => JSON.stringify(described)).not.toThrow()
     expect(JSON.parse(JSON.stringify(described))).toEqual(described)
   })
 })

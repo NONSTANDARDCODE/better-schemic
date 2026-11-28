@@ -2,11 +2,11 @@ const MAGIC_100 = 100
 // Property-based tests for the core CLI kind-filter — the pure parser that turns `--tables [names]` /
 // `--no-tables` flags into a `Filter`. The invariants: the parse is deterministic, defaults match the
 // documented policy (access opt-in), a comma/space list splits into its non-empty tokens, and
-// `inCat` matches its decision (`on && (!names || names.has(name))`).
+// See `core/unit/filter.test.ts` for the category gate.
 import { describe, expect, test } from "bun:test"
 import fc from "fast-check"
 
-import { inCat, parseFilter } from "../../../src/core/cli-kit/filter"
+import { parseFilter } from "../../../src/core/cli-kit/filter"
 
 const RUNS = Number(process.env.PBT_RUNS ?? MAGIC_100)
 const SEED = process.env.PBT_SEED ? Number(process.env.PBT_SEED) : undefined
@@ -99,26 +99,6 @@ describe("parseFilter — pure flag parser", () => {
           tables: t,
         })
         expect(JSON.stringify(twice)).toBe(JSON.stringify(once))
-      }),
-    )
-  })
-})
-
-describe("inCat — category gate", () => {
-  test("matches `on && (!names || names.has(name))`", () => {
-    const cat = fc.record({
-      names: fc.option(fc.uniqueArray(fc.string(), { maxLength: 4 }), {
-        nil: undefined,
-      }),
-      on: fc.boolean(),
-    })
-    check(
-      fc.property(cat, fc.string(), ({ names, on }, name) => {
-        const expected = on && (!names || names.includes(name))
-        // Build the Set form the API expects.
-        const c = { on, ...(names ? { names: new Set(names) } : {}) }
-        // `inCat` types it on the internal `Cat`; the shape is `{ on, names? }`.
-        expect(inCat(c as never, name)).toBe(expected)
       }),
     )
   })

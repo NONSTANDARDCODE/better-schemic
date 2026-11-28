@@ -526,9 +526,14 @@ describe("mutate — remaining reachable branches", () => {
       sql(compileUpdateEach(meta, { data: [{ id: "user:1", name: "B" }], onEmpty: "return" }, b())),
     ).toContain("UPDATE")
     expect(
-      compileUpdateEach(meta, { data: [{ id: "user:1", name: "B" }], select: { name: true } }, b())
-        .select,
-    ).toBeDefined()
+      sql(
+        compileUpdateEach(
+          meta,
+          { data: [{ id: "user:1", name: "B" }], select: { name: true } },
+          b(),
+        ),
+      ),
+    ).toContain("RETURN name")
     expect(
       sql(compileUpdateEach(meta, { by: "email", data: [{ email: "a@x", name: "B" }] }, b())),
     ).toContain("WHERE email")

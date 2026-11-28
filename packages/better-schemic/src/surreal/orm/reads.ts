@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/explicit-module-boundary-types -- the inferred return type IS the operation catalog in ./operations; an annotation would erase its keys. */
 /**
  * The read operations of a delegate — `findMany`/`findFirst`/`findOne`/`findUnique`/`count`/
  * `exists`/`combine`/`paginate`/`cursor`. Every op compiles at call time (a bad arg throws at the call
@@ -53,10 +54,7 @@ import type { OperationContext } from "./types/context"
 import type { OperationKind } from "./types/hooks"
 
 /** The read methods a delegate exposes (the runtime side of the typed `Delegate` interface). */
-export function createReadOperations(
-  meta: ModelMeta,
-  ctx: DelegateContext,
-): Record<string, unknown> {
+export function createReadOperations(meta: ModelMeta, ctx: DelegateContext) {
   return {
     aggregate: (args: AggregateRuntimeArgs) => finishRead(ctx, aggregatePlan(meta, ctx, args)),
     count: (args: CountRuntimeArgs = {}) => finishRead(ctx, countPlan(meta, ctx, args)),
@@ -69,7 +67,7 @@ export function createReadOperations(
       finishRead(ctx, prepare(meta, ctx, args, "findOne", { one: true })),
     findUnique: (args: ReadArgs) => finishRead(ctx, prepareUnique(meta, ctx, args)),
     paginate: (args: PaginateRuntimeArgs) => finishRead(ctx, paginatePlan(meta, ctx, args)),
-  }
+  } satisfies Record<string, unknown>
 }
 
 /** The runtime context every prepared read derives from its args. */
@@ -89,7 +87,7 @@ type PreparedStatement = {
 }
 
 /** A compiled read plus everything the executor/`.throw()`/`.explain()` needs. */
-type PreparedRead = {
+export type PreparedRead = {
   /** Per-call scope override, resolved against the client's context at run time. */
   readonly context?: OperationContext
   /** Interpret the raw rows of the prepared statements. */
@@ -205,7 +203,7 @@ function existsPlan(meta: ModelMeta, ctx: DelegateContext, args: CountRuntimeArg
   })
 }
 
-/** `combine` plan: decode the grouped rows through the per-entry projection. */
+/** The grouped-read plan: decode the rows through the per-entry projection. */
 function aggregatePlan(
   meta: ModelMeta,
   ctx: DelegateContext,
@@ -472,7 +470,7 @@ async function explainPrepared(
  * Finish a read: `explain: true` returns the plan instead of executing; otherwise the lazy result
  * gets `.explain()` attached (which runs EXPLAIN without starting the real statement).
  */
-function finishRead(ctx: DelegateContext, prepared: PreparedRead): unknown {
+export function finishRead(ctx: DelegateContext, prepared: PreparedRead): unknown {
   const preview = (): SqlPreview =>
     sqlPreview(
       prepared.statements.map((entry) => entry.statement),

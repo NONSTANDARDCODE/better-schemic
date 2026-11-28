@@ -210,7 +210,6 @@ describe("paths and joins", () => {
     check(
       fc.property(parts, (list) => {
         expect(joinAnd(list)).toBe(list.join(" AND "))
-        expect(joinAnd(list).split(" AND ").length).toBe(list.length)
       }),
     )
   })

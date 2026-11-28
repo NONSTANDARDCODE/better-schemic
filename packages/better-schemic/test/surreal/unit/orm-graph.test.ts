@@ -58,4 +58,19 @@ describe("orm graph", () => {
     expect(calls[0]?.sql).toContain("DISTINCT")
     expect(calls[0]?.sql).toContain("(product WHERE price < $b1)")
   })
+
+  test("graph reads share the prepared-read pipeline: hooks and a SQL preview", async () => {
+    const seen: string[] = []
+    const { conn } = fakeConn(() => [
+      ok([{ id: new RecordId("product", "1"), name: "P", price: 10 }]),
+    ])
+    const client: any = orm(conn, {
+      schema,
+      hooks: { beforeQuery: (info: any) => seen.push(info.operation) },
+    } as any)
+    const query = client.persons.from("person:B").graph((g: any) => g.out(Bought))
+    expect(query.toSQL().operation).toBe("graph")
+    await query
+    expect(seen).toContain("graph")
+  })
 })

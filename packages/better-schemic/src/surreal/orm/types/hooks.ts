@@ -8,34 +8,23 @@
  * merged over the `$withContext({ meta })` scope (the call wins) and reaches every payload.
  */
 
-/** Reads — compiled to a `SELECT`-family statement. */
-export type ReadOperation =
-  | "aggregate"
-  | "count"
-  | "cursor"
-  | "exists"
-  | "findFirst"
-  | "findMany"
-  | "findOne"
-  | "findUnique"
-  | "paginate"
-
-/** Creation — `CREATE`/`INSERT`. */
-export type CreateOperation = "create" | "createMany" | "insert" | "insertMany"
-
-/** Mutation — `UPDATE`/`UPSERT`/`PATCH`. */
-export type UpdateOperation =
-  "patch" | "update" | "updateEach" | "updateMany" | "upsert" | "upsertDelta" | "upsertMany"
-
-/** Removal — `DELETE`. */
-export type DeleteOperation = "delete" | "deleteMany"
-
-/** Edges — `RELATE`/`DELETE` on a relation delegate. */
-export type RelateOperation = "relate" | "relateMany" | "unrelate" | "unrelateMany"
-
-/** Every delegate operation a hook can observe. */
-export type OperationKind =
-  CreateOperation | DeleteOperation | ReadOperation | RelateOperation | UpdateOperation
+export type {
+  CreateOperation,
+  DelegateOperation,
+  DeleteOperation,
+  OperationKind,
+  ReadOperation,
+  RelateOperation,
+  UpdateOperation,
+} from "../operations"
+import type {
+  CreateOperation,
+  DeleteOperation,
+  OperationKind,
+  ReadOperation,
+  RelateOperation,
+  UpdateOperation,
+} from "../operations"
 
 /** The raw escape hatches (their own hook family). */
 export type RawOperation = "$query" | "$raw" | "$unsafe"

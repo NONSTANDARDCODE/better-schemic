@@ -32,6 +32,7 @@ import type { DelegateContext } from "./delegate"
 import { runScript, terminate } from "./execute"
 import { runWithRawHooks } from "./hooks"
 import { type StatementResult, statementResult } from "./results"
+import { firstVerb, singleStatementBody } from "./sql-statement"
 import type { RawHookPayload, RawOperation } from "./types/hooks"
 import type { RawDefaults, RawMeta, RawOptions, RawSource, RawStatements } from "./types/raw"
 
@@ -284,10 +285,10 @@ function template(
 function applyTimeout(sql: string, timeout: number | string | undefined): string {
   if (timeout === undefined) return sql
 
-  const body = sql.trim().replace(/;\s*$/u, "")
-  if (body.includes(";")) return sql
+  const body = singleStatementBody(sql)
+  if (body === undefined) return sql
 
-  const verb = /^\s*([A-Za-z]+)/u.exec(body)?.[1]?.toUpperCase()
+  const verb = firstVerb(body)
   if (!verb || !TIMEOUT_VERBS.has(verb)) return sql
 
   if (/\bTIMEOUT\b/iu.test(body)) return sql
@@ -319,7 +320,7 @@ function assertComment(
 /** Does the script contain a statement whose verb is a write/DDL verb? */
 function isWriteScript(sql: string): boolean {
   return scriptStatements(sql).some((statement) => {
-    const verb = /^([A-Za-z]+)/u.exec(statement)?.[1]?.toUpperCase()
+    const verb = firstVerb(statement)
     return verb !== undefined && WRITE_VERBS.has(verb)
   })
 }
