@@ -32,6 +32,20 @@
 - `bun compile --aot` and `bun compile --no-aot`: both succeed. Build id `78d45963e18e0e1797db6b37b7c54577`.
 - `bun test --aot packages/better-schemic/test/surreal/unit/orm-*.test.ts`: **1253 pass / 0 fail**, 4149 expects across 57 ORM files (405 ms). No known ORM-specific divergences; the only mode-sensitive fields in the fixture are `cpuMs`/`rssKb`, which are expected to differ.
 
+## `bun compile --library` / `aot` export condition (known limitation)
+
+`bun compile --library packages/better-schemic/src/index.ts --outdir /tmp/lib-aot` succeeds for the
+JS + `.d.ts` tree but warns:
+
+> the `.aot.ts` files that `--aot` compiles a package from are left out: they have type errors, the
+> first at `index.aot.ts:28376:54: TS2315: Type 'BoundQuery' is not generic.`
+
+The generated AOT header assumes a generic `BoundQuery<T>`, but the installed `surrealdb@2.2.2`
+declares it non-generic. We therefore **did not add an `aot` export condition** to `package.json`:
+pointing consumers at artifacts that fail `bun check --aot` would be a regression. The library is
+AOT-compilable from source (proved by the fixture); shipping precompiled `.aot.ts` files is blocked
+on the SDK/compiler type mismatch. Tracked as a follow-up, not silently shipped.
+
 ## Measurements (median of 15 runs)
 
 | Mode | Wall ms | CPU µs | RSS KB | Binary |
