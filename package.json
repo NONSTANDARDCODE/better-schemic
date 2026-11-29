@@ -14,6 +14,7 @@
     "compile:aot": "bun compile fixtures/aot-app/main.ts --aot --outfile /tmp/opencode/aot-native",
     "aot:explain": "bun compile --explain fixtures/aot-app/main.ts",
     "perf:report": "bun scripts/perf-report.ts",
+    "verify:pack": "bun scripts/verify-pack.ts",
     "skills-install": "bunx skills experimental_install",
     "lint": "bun lint --no-script --max-warnings 0",
     "knip": "bunx knip --no-progress"
