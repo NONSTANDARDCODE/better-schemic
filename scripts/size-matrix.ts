@@ -376,7 +376,7 @@ async function main(): Promise<void> {
     sourceMetafiles,
   }
   writeFileSync(
-    path.join(DOCS, `size-baseline${SUFFIX}.json`),
+    path.join(DOCS, `size-baseline${SUFFIX ? `-${SUFFIX}` : ""}.json`),
     `${JSON.stringify(result, null, 2)}\n`,
   )
 
@@ -427,9 +427,12 @@ async function main(): Promise<void> {
       lines.push("")
     }
   }
-  writeFileSync(path.join(DOCS, `BASELINE${SUFFIX}.md`), `${lines.join("\n")}\n`)
+  writeFileSync(
+    path.join(DOCS, `BASELINE${SUFFIX ? `-${SUFFIX}` : ""}.md`),
+    `${lines.join("\n")}\n`,
+  )
   rmSync(TMP, { force: true, recursive: true })
-  console.log(`[size] wrote ${path.join(DOCS, `BASELINE${SUFFIX}.md`)}`)
+  console.log(`[size] wrote ${path.join(DOCS, `BASELINE${SUFFIX ? `-${SUFFIX}` : ""}.md`)}`)
 }
 
 await main()

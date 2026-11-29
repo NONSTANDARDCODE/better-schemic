@@ -1,0 +1,1921 @@
+{
+  "bunVersion": "1.4.6",
+  "esbuildVersion": "0.28.2",
+  "exports": [
+    {
+      "bun": {
+        "external": {
+          "brotli": 11108,
+          "gzip": 12399,
+          "min": 42141
+        },
+        "included": {
+          "brotli": 60035,
+          "gzip": 69729,
+          "min": 251402
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11479,
+          "gzip": 12799,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107678,
+          "gzip": 130353,
+          "min": 581159
+        }
+      },
+      "name": "AccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11068,
+          "gzip": 12369,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59993,
+          "gzip": 69676,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11481,
+          "gzip": 12796,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107696,
+          "gzip": 130350,
+          "min": 581159
+        }
+      },
+      "name": "AnalyzerDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11112,
+          "gzip": 12419,
+          "min": 42217
+        },
+        "included": {
+          "brotli": 60027,
+          "gzip": 69747,
+          "min": 251479
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12796,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107643,
+          "gzip": 130352,
+          "min": 581159
+        }
+      },
+      "name": "BearerAccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14412,
+          "gzip": 16147,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63119,
+          "gzip": 73340,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14764,
+          "gzip": 16554,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110867,
+          "gzip": 133972,
+          "min": 592848
+        }
+      },
+      "name": "BoundQuery",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11068,
+          "gzip": 12371,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59989,
+          "gzip": 69685,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107547,
+          "gzip": 130341,
+          "min": 581159
+        }
+      },
+      "name": "CallQuery",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11339,
+          "gzip": 12664,
+          "min": 43154
+        },
+        "included": {
+          "brotli": 60221,
+          "gzip": 69985,
+          "min": 252412
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107564,
+          "gzip": 130345,
+          "min": 581159
+        }
+      },
+      "name": "DatabaseAccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14414,
+          "gzip": 16146,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63222,
+          "gzip": 73344,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14783,
+          "gzip": 16554,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110865,
+          "gzip": 133969,
+          "min": 592849
+        }
+      },
+      "name": "DateTime",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14383,
+          "gzip": 16146,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63184,
+          "gzip": 73355,
+          "min": 263031
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14783,
+          "gzip": 16554,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110908,
+          "gzip": 133971,
+          "min": 592849
+        }
+      },
+      "name": "Duration",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14412,
+          "gzip": 16146,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63196,
+          "gzip": 73345,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14783,
+          "gzip": 16554,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110831,
+          "gzip": 133976,
+          "min": 592849
+        }
+      },
+      "name": "Decimal",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11448,
+          "gzip": 12799,
+          "min": 43900
+        },
+        "included": {
+          "brotli": 60363,
+          "gzip": 70119,
+          "min": 253162
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11488,
+          "gzip": 12808,
+          "min": 43301
+        },
+        "included": {
+          "brotli": 107699,
+          "gzip": 130374,
+          "min": 581191
+        }
+      },
+      "name": "defineAccess",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11178,
+          "gzip": 12488,
+          "min": 42343
+        },
+        "included": {
+          "brotli": 60113,
+          "gzip": 69792,
+          "min": 251602
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11586,
+          "gzip": 12915,
+          "min": 43631
+        },
+        "included": {
+          "brotli": 107780,
+          "gzip": 130465,
+          "min": 581526
+        }
+      },
+      "name": "defineSingleton",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11122,
+          "gzip": 12424,
+          "min": 42166
+        },
+        "included": {
+          "brotli": 60041,
+          "gzip": 69732,
+          "min": 251430
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11515,
+          "gzip": 12854,
+          "min": 43466
+        },
+        "included": {
+          "brotli": 107637,
+          "gzip": 130412,
+          "min": 581357
+        }
+      },
+      "name": "defineView",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11279,
+          "gzip": 12634,
+          "min": 42820
+        },
+        "included": {
+          "brotli": 60233,
+          "gzip": 69923,
+          "min": 252086
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11673,
+          "gzip": 13047,
+          "min": 44088
+        },
+        "included": {
+          "brotli": 107768,
+          "gzip": 130593,
+          "min": 581982
+        }
+      },
+      "name": "defineParam",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11140,
+          "gzip": 12461,
+          "min": 42269
+        },
+        "included": {
+          "brotli": 60029,
+          "gzip": 69778,
+          "min": 251533
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11562,
+          "gzip": 12898,
+          "min": 43569
+        },
+        "included": {
+          "brotli": 107775,
+          "gzip": 130466,
+          "min": 581459
+        }
+      },
+      "name": "defineEvent",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11299,
+          "gzip": 12617,
+          "min": 42850
+        },
+        "included": {
+          "brotli": 60185,
+          "gzip": 69940,
+          "min": 252112
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11701,
+          "gzip": 13057,
+          "min": 44166
+        },
+        "included": {
+          "brotli": 107889,
+          "gzip": 130607,
+          "min": 582056
+        }
+      },
+      "name": "defineSequence",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11075,
+          "gzip": 12376,
+          "min": 42005
+        },
+        "included": {
+          "brotli": 60049,
+          "gzip": 69701,
+          "min": 251269
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11487,
+          "gzip": 12804,
+          "min": 43298
+        },
+        "included": {
+          "brotli": 107765,
+          "gzip": 130360,
+          "min": 581191
+        }
+      },
+      "name": "defineAnalyzer",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 70,
+          "gzip": 86,
+          "min": 66
+        },
+        "included": {
+          "brotli": 40,
+          "gzip": 64,
+          "min": 44
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 70,
+          "gzip": 86,
+          "min": 66
+        },
+        "included": {
+          "brotli": 40,
+          "gzip": 64,
+          "min": 44
+        }
+      },
+      "name": "defineSeed",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11079,
+          "gzip": 12371,
+          "min": 41975
+        },
+        "included": {
+          "brotli": 60025,
+          "gzip": 69682,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11483,
+          "gzip": 12806,
+          "min": 43268
+        },
+        "included": {
+          "brotli": 107610,
+          "gzip": 130358,
+          "min": 581159
+        }
+      },
+      "name": "defineFunction",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11130,
+          "gzip": 12426,
+          "min": 42136
+        },
+        "included": {
+          "brotli": 60007,
+          "gzip": 69754,
+          "min": 251397
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11532,
+          "gzip": 12865,
+          "min": 43434
+        },
+        "included": {
+          "brotli": 107583,
+          "gzip": 130415,
+          "min": 581324
+        }
+      },
+      "name": "EventDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 71,
+          "gzip": 102,
+          "min": 83
+        },
+        "included": {
+          "brotli": 56,
+          "gzip": 81,
+          "min": 61
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 71,
+          "gzip": 102,
+          "min": 83
+        },
+        "included": {
+          "brotli": 56,
+          "gzip": 81,
+          "min": 61
+        }
+      },
+      "name": "env",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11074,
+          "gzip": 12371,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59957,
+          "gzip": 69684,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107622,
+          "gzip": 130343,
+          "min": 581159
+        }
+      },
+      "name": "FunctionDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11119,
+          "gzip": 12420,
+          "min": 42090
+        },
+        "included": {
+          "brotli": 60020,
+          "gzip": 69746,
+          "min": 251353
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11526,
+          "gzip": 12847,
+          "min": 43383
+        },
+        "included": {
+          "brotli": 107667,
+          "gzip": 130410,
+          "min": 581275
+        }
+      },
+      "name": "formatForAssert",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14431,
+          "gzip": 16147,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63211,
+          "gzip": 73358,
+          "min": 263030
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14764,
+          "gzip": 16555,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110856,
+          "gzip": 133979,
+          "min": 592849
+        }
+      },
+      "name": "Geometry",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 139,
+          "gzip": 166,
+          "min": 192
+        },
+        "included": {
+          "brotli": 119,
+          "gzip": 151,
+          "min": 170
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 133,
+          "gzip": 165,
+          "min": 190
+        },
+        "included": {
+          "brotli": 119,
+          "gzip": 150,
+          "min": 168
+        }
+      },
+      "name": "isSecretRef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11066,
+          "gzip": 12373,
+          "min": 41974
+        },
+        "included": {
+          "brotli": 60020,
+          "gzip": 69686,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11476,
+          "gzip": 12801,
+          "min": 43267
+        },
+        "included": {
+          "brotli": 107615,
+          "gzip": 130341,
+          "min": 581159
+        }
+      },
+      "name": "isParamRef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11086,
+          "gzip": 12385,
+          "min": 42090
+        },
+        "included": {
+          "brotli": 59983,
+          "gzip": 69714,
+          "min": 251353
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11485,
+          "gzip": 12807,
+          "min": 43330
+        },
+        "included": {
+          "brotli": 107540,
+          "gzip": 130357,
+          "min": 581222
+        }
+      },
+      "name": "isRange",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11126,
+          "gzip": 12419,
+          "min": 42217
+        },
+        "included": {
+          "brotli": 60027,
+          "gzip": 69747,
+          "min": 251479
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12797,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107653,
+          "gzip": 130352,
+          "min": 581159
+        }
+      },
+      "name": "JwtAccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11268,
+          "gzip": 12597,
+          "min": 42740
+        },
+        "included": {
+          "brotli": 60226,
+          "gzip": 69918,
+          "min": 251998
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107671,
+          "gzip": 130344,
+          "min": 581159
+        }
+      },
+      "name": "NamespaceAccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11068,
+          "gzip": 12369,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59988,
+          "gzip": 69680,
+          "min": 251236
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11484,
+          "gzip": 12797,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107631,
+          "gzip": 130352,
+          "min": 581159
+        }
+      },
+      "name": "objectFieldsRegistry",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11173,
+          "gzip": 12475,
+          "min": 42431
+        },
+        "included": {
+          "brotli": 60076,
+          "gzip": 69812,
+          "min": 251694
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11566,
+          "gzip": 12909,
+          "min": 43735
+        },
+        "included": {
+          "brotli": 107779,
+          "gzip": 130450,
+          "min": 581626
+        }
+      },
+      "name": "ParamDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11076,
+          "gzip": 12372,
+          "min": 41975
+        },
+        "included": {
+          "brotli": 59987,
+          "gzip": 69686,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11481,
+          "gzip": 12794,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107647,
+          "gzip": 130344,
+          "min": 581159
+        }
+      },
+      "name": "ParamRef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14417,
+          "gzip": 16148,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63211,
+          "gzip": 73344,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14766,
+          "gzip": 16556,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110833,
+          "gzip": 133976,
+          "min": 592849
+        }
+      },
+      "name": "RecordId",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14381,
+          "gzip": 16146,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63234,
+          "gzip": 73349,
+          "min": 263026
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14794,
+          "gzip": 16554,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110871,
+          "gzip": 133971,
+          "min": 592849
+        }
+      },
+      "name": "RecordIdRange",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11588,
+          "gzip": 12949,
+          "min": 44219
+        },
+        "included": {
+          "brotli": 60553,
+          "gzip": 70272,
+          "min": 253492
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11964,
+          "gzip": 13352,
+          "min": 45529
+        },
+        "included": {
+          "brotli": 108211,
+          "gzip": 130945,
+          "min": 583426
+        }
+      },
+      "name": "relation",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11580,
+          "gzip": 12937,
+          "min": 44179
+        },
+        "included": {
+          "brotli": 60476,
+          "gzip": 70266,
+          "min": 253452
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11950,
+          "gzip": 13345,
+          "min": 45489
+        },
+        "included": {
+          "brotli": 108181,
+          "gzip": 130920,
+          "min": 583386
+        }
+      },
+      "name": "RelationDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11277,
+          "gzip": 12594,
+          "min": 42685
+        },
+        "included": {
+          "brotli": 60228,
+          "gzip": 69922,
+          "min": 251948
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11642,
+          "gzip": 12983,
+          "min": 43858
+        },
+        "included": {
+          "brotli": 107835,
+          "gzip": 130556,
+          "min": 581748
+        }
+      },
+      "name": "range",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11175,
+          "gzip": 12490,
+          "min": 42506
+        },
+        "included": {
+          "brotli": 60080,
+          "gzip": 69818,
+          "min": 251768
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107640,
+          "gzip": 130345,
+          "min": 581159
+        }
+      },
+      "name": "RecordAccessDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11109,
+          "gzip": 12402,
+          "min": 42097
+        },
+        "included": {
+          "brotli": 60043,
+          "gzip": 69734,
+          "min": 251358
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12798,
+          "min": 43269
+        },
+        "included": {
+          "brotli": 107659,
+          "gzip": 130343,
+          "min": 581159
+        }
+      },
+      "name": "Range",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11061,
+          "gzip": 12369,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59970,
+          "gzip": 69682,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11483,
+          "gzip": 12801,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107706,
+          "gzip": 130348,
+          "min": 581159
+        }
+      },
+      "name": "RecordIdField",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14378,
+          "gzip": 16147,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 92927,
+          "gzip": 108660,
+          "min": 390579
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14788,
+          "gzip": 16555,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 140489,
+          "gzip": 169339,
+          "min": 718387
+        }
+      },
+      "name": "Surreal",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14409,
+          "gzip": 16147,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63196,
+          "gzip": 73343,
+          "min": 263026
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14763,
+          "gzip": 16555,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110758,
+          "gzip": 133969,
+          "min": 592849
+        }
+      },
+      "name": "StringRecordId",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 193,
+          "gzip": 247,
+          "min": 298
+        },
+        "included": {
+          "brotli": 20847,
+          "gzip": 23924,
+          "min": 85506
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 202,
+          "gzip": 252,
+          "min": 300
+        },
+        "included": {
+          "brotli": 21208,
+          "gzip": 24329,
+          "min": 83857
+        }
+      },
+      "name": "selectQuery",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 129,
+          "gzip": 174,
+          "min": 207
+        },
+        "included": {
+          "brotli": 20794,
+          "gzip": 23870,
+          "min": 85413
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 135,
+          "gzip": 181,
+          "min": 212
+        },
+        "included": {
+          "brotli": 21174,
+          "gzip": 24283,
+          "min": 83767
+        }
+      },
+      "name": "surqlWith",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 71,
+          "gzip": 103,
+          "min": 86
+        },
+        "included": {
+          "brotli": 62,
+          "gzip": 84,
+          "min": 64
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 71,
+          "gzip": 103,
+          "min": 86
+        },
+        "included": {
+          "brotli": 62,
+          "gzip": 84,
+          "min": 64
+        }
+      },
+      "name": "secret",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14419,
+          "gzip": 16145,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63191,
+          "gzip": 73366,
+          "min": 263026
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14765,
+          "gzip": 16558,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110898,
+          "gzip": 133984,
+          "min": 592849
+        }
+      },
+      "name": "surql",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11073,
+          "gzip": 12371,
+          "min": 41975
+        },
+        "included": {
+          "brotli": 60021,
+          "gzip": 69682,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11487,
+          "gzip": 12805,
+          "min": 43268
+        },
+        "included": {
+          "brotli": 107655,
+          "gzip": 130362,
+          "min": 581159
+        }
+      },
+      "name": "s",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11289,
+          "gzip": 12609,
+          "min": 42818
+        },
+        "included": {
+          "brotli": 60217,
+          "gzip": 69948,
+          "min": 252080
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11691,
+          "gzip": 13044,
+          "min": 44134
+        },
+        "included": {
+          "brotli": 107849,
+          "gzip": 130591,
+          "min": 582024
+        }
+      },
+      "name": "SequenceDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 13928,
+          "gzip": 15582,
+          "min": 52193
+        },
+        "included": {
+          "brotli": 62731,
+          "gzip": 72908,
+          "min": 261447
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14293,
+          "gzip": 15987,
+          "min": 53363
+        },
+        "included": {
+          "brotli": 110442,
+          "gzip": 133560,
+          "min": 591273
+        }
+      },
+      "name": "Surql",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11077,
+          "gzip": 12372,
+          "min": 41975
+        },
+        "included": {
+          "brotli": 60060,
+          "gzip": 69687,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12795,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107654,
+          "gzip": 130347,
+          "min": 581159
+        }
+      },
+      "name": "SystemView",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11060,
+          "gzip": 12369,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 59994,
+          "gzip": 69680,
+          "min": 251236
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11485,
+          "gzip": 12797,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107536,
+          "gzip": 130352,
+          "min": 581158
+        }
+      },
+      "name": "SField",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11059,
+          "gzip": 12370,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 60036,
+          "gzip": 69679,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11480,
+          "gzip": 12798,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107745,
+          "gzip": 130350,
+          "min": 581159
+        }
+      },
+      "name": "surrealTypeRegistry",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14394,
+          "gzip": 16147,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63225,
+          "gzip": 73343,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14785,
+          "gzip": 16555,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110796,
+          "gzip": 133974,
+          "min": 592849
+        }
+      },
+      "name": "Table",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11071,
+          "gzip": 12370,
+          "min": 41975
+        },
+        "included": {
+          "brotli": 60013,
+          "gzip": 69682,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11484,
+          "gzip": 12804,
+          "min": 43268
+        },
+        "included": {
+          "brotli": 107629,
+          "gzip": 130359,
+          "min": 581159
+        }
+      },
+      "name": "table",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 116,
+          "gzip": 157,
+          "min": 173
+        },
+        "included": {
+          "brotli": 20797,
+          "gzip": 23861,
+          "min": 85377
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 127,
+          "gzip": 161,
+          "min": 178
+        },
+        "included": {
+          "brotli": 21152,
+          "gzip": 24280,
+          "min": 83731
+        }
+      },
+      "name": "TypedBoundQuery",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11061,
+          "gzip": 12369,
+          "min": 41973
+        },
+        "included": {
+          "brotli": 60030,
+          "gzip": 69682,
+          "min": 251237
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11482,
+          "gzip": 12796,
+          "min": 43266
+        },
+        "included": {
+          "brotli": 107651,
+          "gzip": 130347,
+          "min": 581159
+        }
+      },
+      "name": "TableDef",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 14409,
+          "gzip": 16146,
+          "min": 54038
+        },
+        "included": {
+          "brotli": 63241,
+          "gzip": 73346,
+          "min": 263025
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 14763,
+          "gzip": 16556,
+          "min": 55209
+        },
+        "included": {
+          "brotli": 110936,
+          "gzip": 133969,
+          "min": 592849
+        }
+      },
+      "name": "Uuid",
+      "subpath": "."
+    },
+    {
+      "bun": {
+        "external": {
+          "brotli": 11439,
+          "gzip": 12781,
+          "min": 43870
+        },
+        "included": {
+          "brotli": 60369,
+          "gzip": 70121,
+          "min": 253130
+        }
+      },
+      "esbuild": {
+        "external": {
+          "brotli": 11476,
+          "gzip": 12799,
+          "min": 43269
+        },
+        "included": {
+          "brotli": 107642,
+          "gzip": 130342,
+          "min": 581159
+        }
+      },
+      "name": "UnscopedAccessDef",
+      "subpath": "."
+    }
+  ],
+  "generatedAt": "2026-11-29T16:39:56.942Z",
+  "metafiles": {
+    "s": [
+      {
+        "bytes": 43224,
+        "file": "packages/better-schemic/lib/chunk-963xgz1s.js"
+      },
+      {
+        "bytes": 23,
+        "file": "packages/better-schemic/lib/index.js"
+      },
+      {
+        "bytes": 20,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "table": [
+      {
+        "bytes": 43224,
+        "file": "packages/better-schemic/lib/chunk-963xgz1s.js"
+      },
+      {
+        "bytes": 23,
+        "file": "packages/better-schemic/lib/index.js"
+      },
+      {
+        "bytes": 20,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "surql": [
+      {
+        "bytes": 46046,
+        "file": "packages/better-schemic/lib/chunk-963xgz1s.js"
+      },
+      {
+        "bytes": 7748,
+        "file": "packages/better-schemic/lib/chunk-cvsxxbcx.js"
+      },
+      {
+        "bytes": 1370,
+        "file": "packages/better-schemic/lib/chunk-snp6gvcv.js"
+      },
+      {
+        "bytes": 23,
+        "file": "packages/better-schemic/lib/index.js"
+      },
+      {
+        "bytes": 21,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "defineFunction": [
+      {
+        "bytes": 43224,
+        "file": "packages/better-schemic/lib/chunk-963xgz1s.js"
+      },
+      {
+        "bytes": 23,
+        "file": "packages/better-schemic/lib/index.js"
+      },
+      {
+        "bytes": 20,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ]
+  },
+  "pack": {
+    "byExt": {
+      "other": 1072,
+      ".md": 41769,
+      ".ts": 2775556,
+      ".js": 919940,
+      ".json": 6388
+    },
+    "files": 454,
+    "tarball": 962930,
+    "unpacked": 3744725
+  },
+  "realistic": [
+    {
+      "coldImportMs": 62,
+      "external": {
+        "brotli": 11490,
+        "gzip": 12810,
+        "min": 43301
+      },
+      "included": {
+        "brotli": 107644,
+        "gzip": 130371,
+        "min": 581192
+      },
+      "name": "schema-only"
+    },
+    {
+      "coldImportMs": 76,
+      "external": {
+        "brotli": 75756,
+        "gzip": 89101,
+        "min": 286346
+      },
+      "included": {
+        "brotli": 171230,
+        "gzip": 206711,
+        "min": 823661
+      },
+      "name": "orm-full"
+    },
+    {
+      "coldImportMs": 78,
+      "external": {
+        "brotli": 76532,
+        "gzip": 90195,
+        "min": 289261
+      },
+      "included": {
+        "brotli": 171977,
+        "gzip": 207700,
+        "min": 826296
+      },
+      "name": "orm+plugins"
+    },
+    {
+      "coldImportMs": 8,
+      "external": {
+        "brotli": 77371,
+        "gzip": 91328,
+        "min": 290811
+      },
+      "included": {
+        "brotli": 204293,
+        "gzip": 248008,
+        "min": 958046
+      },
+      "name": "connection"
+    },
+    {
+      "coldImportMs": 7,
+      "external": {
+        "brotli": 2022,
+        "gzip": 2209,
+        "min": 5164
+      },
+      "included": {
+        "brotli": 2022,
+        "gzip": 2209,
+        "min": 5164
+      },
+      "name": "config"
+    },
+    {
+      "coldImportMs": 101,
+      "external": {
+        "brotli": 61768,
+        "gzip": 71661,
+        "min": 219701
+      },
+      "included": {
+        "brotli": 196939,
+        "gzip": 236228,
+        "min": 922122
+      },
+      "name": "cli"
+    }
+  ],
+  "sourceMetafiles": {
+    "s": [
+      {
+        "bytes": 42986,
+        "file": "packages/better-schemic/src/surreal/pure.ts"
+      },
+      {
+        "bytes": 7300,
+        "file": "packages/better-schemic/src/surreal/fn.ts"
+      },
+      {
+        "bytes": 2390,
+        "file": "packages/better-schemic/src/surreal/checks.ts"
+      },
+      {
+        "bytes": 1369,
+        "file": "packages/better-schemic/src/surreal/index.ts"
+      },
+      {
+        "bytes": 617,
+        "file": "packages/better-schemic/src/surreal/ident.ts"
+      },
+      {
+        "bytes": 365,
+        "file": "packages/better-schemic/src/surreal/surql/render.ts"
+      },
+      {
+        "bytes": 82,
+        "file": "packages/better-schemic/src/surreal/frag.ts"
+      },
+      {
+        "bytes": 64,
+        "file": "packages/better-schemic/src/surreal/fn-name.ts"
+      },
+      {
+        "bytes": 21,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "table": [
+      {
+        "bytes": 42986,
+        "file": "packages/better-schemic/src/surreal/pure.ts"
+      },
+      {
+        "bytes": 7300,
+        "file": "packages/better-schemic/src/surreal/fn.ts"
+      },
+      {
+        "bytes": 2390,
+        "file": "packages/better-schemic/src/surreal/checks.ts"
+      },
+      {
+        "bytes": 1369,
+        "file": "packages/better-schemic/src/surreal/index.ts"
+      },
+      {
+        "bytes": 617,
+        "file": "packages/better-schemic/src/surreal/ident.ts"
+      },
+      {
+        "bytes": 365,
+        "file": "packages/better-schemic/src/surreal/surql/render.ts"
+      },
+      {
+        "bytes": 82,
+        "file": "packages/better-schemic/src/surreal/frag.ts"
+      },
+      {
+        "bytes": 64,
+        "file": "packages/better-schemic/src/surreal/fn-name.ts"
+      },
+      {
+        "bytes": 21,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "surql": [
+      {
+        "bytes": 42980,
+        "file": "packages/better-schemic/src/surreal/pure.ts"
+      },
+      {
+        "bytes": 7300,
+        "file": "packages/better-schemic/src/surreal/fn.ts"
+      },
+      {
+        "bytes": 2387,
+        "file": "packages/better-schemic/src/surreal/checks.ts"
+      },
+      {
+        "bytes": 1370,
+        "file": "packages/better-schemic/src/surreal/index.ts"
+      },
+      {
+        "bytes": 617,
+        "file": "packages/better-schemic/src/surreal/ident.ts"
+      },
+      {
+        "bytes": 365,
+        "file": "packages/better-schemic/src/surreal/surql/render.ts"
+      },
+      {
+        "bytes": 82,
+        "file": "packages/better-schemic/src/surreal/frag.ts"
+      },
+      {
+        "bytes": 64,
+        "file": "packages/better-schemic/src/surreal/fn-name.ts"
+      },
+      {
+        "bytes": 21,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ],
+    "defineFunction": [
+      {
+        "bytes": 42986,
+        "file": "packages/better-schemic/src/surreal/pure.ts"
+      },
+      {
+        "bytes": 7300,
+        "file": "packages/better-schemic/src/surreal/fn.ts"
+      },
+      {
+        "bytes": 2390,
+        "file": "packages/better-schemic/src/surreal/checks.ts"
+      },
+      {
+        "bytes": 1369,
+        "file": "packages/better-schemic/src/surreal/index.ts"
+      },
+      {
+        "bytes": 617,
+        "file": "packages/better-schemic/src/surreal/ident.ts"
+      },
+      {
+        "bytes": 365,
+        "file": "packages/better-schemic/src/surreal/surql/render.ts"
+      },
+      {
+        "bytes": 82,
+        "file": "packages/better-schemic/src/surreal/frag.ts"
+      },
+      {
+        "bytes": 64,
+        "file": "packages/better-schemic/src/surreal/fn-name.ts"
+      },
+      {
+        "bytes": 21,
+        "file": "packages/better-schemic/probe.ts"
+      }
+    ]
+  }
+}
