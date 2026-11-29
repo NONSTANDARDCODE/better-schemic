@@ -599,7 +599,7 @@ retries, validation, idempotency and undo. Live queries/reactive stores remain o
 - ✅ **M22.4 tools** — `defineProcedure`/`ai.tool` derive JSON Schema from the schemic, strip unknown keys, normalize errors (`issues`, never SQL/stack), derive idempotency + undo, and project to OpenAI function calling and MCP tools; `ai.registry` and `ai.contextTools` complete the surface.
 - ✅ **M22.5 tests/docs** — `test/surreal/unit/orm-ai.test.ts`, `test/surreal/unit/orm-api-hardening.test.ts`, `test/surreal/types/orm-ai.assert.ts`, `docs/AI-API.md`.
 
-## M23 — size / AOT / robustness re-analysis 🚧 *(in progress)*
+## M23 — size / AOT / robustness re-analysis ✅
 
 Branch `perf/size-aot-tests`. Worklog and measured before/after tables live in `docs/perf/`.
 Priority order: zero behavior/API regression → tests → size → Bun AOT → ORM runtime performance.
