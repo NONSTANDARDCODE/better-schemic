@@ -30,6 +30,7 @@
 - `bun run --aot fixtures/aot-app/main.ts`: runs successfully; emits the same deterministic
   `{"deleted":1,"rows":1,...}` as JIT (the `cpuMs`/`rssKb` fields are expected to differ).
 - `bun compile --aot` and `bun compile --no-aot`: both succeed. Build id `78d45963e18e0e1797db6b37b7c54577`.
+- `bun test --aot packages/better-schemic/test/surreal/unit/orm-*.test.ts`: **1246 pass / 0 fail**, 4128 expects across 56 ORM files (415 ms). No known ORM-specific divergences; the only mode-sensitive fields in the fixture are `cpuMs`/`rssKb`, which are expected to differ.
 
 ## Measurements (median of 15 runs)
 

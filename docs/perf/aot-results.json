@@ -1,0 +1,42 @@
+[
+  {
+    "mode": "bun run (source JIT)",
+    "wallMs": 160.0047810000001,
+    "cpuMs": 133915,
+    "rssKb": 48356,
+    "deleted": [
+      "1/1"
+    ],
+    "rows": 1
+  },
+  {
+    "mode": "bun run --aot (source)",
+    "wallMs": 10663.399438000004,
+    "cpuMs": 15235218,
+    "rssKb": 488696,
+    "deleted": [
+      "1/1"
+    ],
+    "rows": 1
+  },
+  {
+    "mode": "compile --no-aot (binary)",
+    "wallMs": 129.07444499997655,
+    "cpuMs": 90678,
+    "rssKb": 39856,
+    "deleted": [
+      "1/1"
+    ],
+    "rows": 1
+  },
+  {
+    "mode": "compile --aot (binary)",
+    "wallMs": 60.53527399999439,
+    "cpuMs": 18230,
+    "rssKb": 34432,
+    "deleted": [
+      "1/1"
+    ],
+    "rows": 1
+  }
+]

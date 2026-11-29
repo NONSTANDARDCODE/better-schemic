@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   await db.query("DELETE aot_user")
 
   const client = orm(db, { plugins: [softDelete()], schema: schema(schemaDef) })
-  const created = await client.users.create({ data: { active: true, age: 37, name: "AOT" } })
+  await client.users.create({ data: { active: true, age: 37, name: "AOT" } })
   const rows = await client.users.findMany({ limit: 5, where: { name: "AOT" } })
   const deleted = await client.users.deleteMany({ where: { name: "AOT" } })
   const usage = process.resourceUsage()
@@ -33,7 +33,6 @@ async function main(): Promise<void> {
       rssKb: usage.maxRSS,
     }),
   )
-  created
   await db.close()
 }
 
