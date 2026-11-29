@@ -2,9 +2,9 @@
 /**
  * Bun-native package build — replaces tsup.
  *
- * JS: `Bun.build` bundles one self-contained ESM file per entry (no code splitting; the package's
- * own dependencies stay external for libraries, and get bundled for self-contained bins), mirroring
- * `src/` under `lib/`.
+ * JS: `Bun.build` emits one ESM entry per subpath and shares modules through chunks (`splitting: true`);
+ * the package's own dependencies stay external for libraries; the build bundles them for self-contained bins.
+ * Output mirrors `src/` under `lib/`.
  *
  * Types: `tsgo -p tsconfig.build.json` (TypeScript 7 native) emits the `.d.ts` tree. `bun check`
  * cannot emit declarations, so the TS7 native compiler keeps it for this one pass.

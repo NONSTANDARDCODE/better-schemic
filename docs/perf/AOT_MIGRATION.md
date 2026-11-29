@@ -36,12 +36,12 @@
 
 | Mode | Wall ms | CPU µs | RSS KB | Binary |
 |---|---:|---:|---:|---:|
-| `bun run` (source JIT) | 160.0 | 133,915 | 48,356 | n/a |
-| `bun run --aot` (source; recompiles each run) | 10,663.4 | 15,235,218 | 488,696 | n/a |
-| `bun compile --no-aot` (binary) | 129.1 | 90,678 | 39,856 | 152 MiB |
-| `bun compile --aot` (binary) | **60.5** | **18,230** | **34,432** | **81 MiB** |
+| `bun run` (source JIT) | 164.0 | 133,204 | 47,504 | n/a |
+| `bun run --aot` (source; recompiles each run) | 10,075.4 | 14,693,425 | 455,760 | n/a |
+| `bun compile --no-aot` (binary) | 124.4 | 85,802 | 39,592 | 151.7 MiB |
+| `bun compile --aot` (binary) | **56.2** | **15,609** | **33,664** | **80.3 MiB** |
 
-AOT binary vs source JIT: **-62% wall, -86% CPU, -29% RSS, -47% binary size vs --no-aot**.
+AOT binary vs source JIT: **-66% wall, -88% CPU, -29% RSS, -47% binary size vs --no-aot**. Regenerate with `bun scripts/aot-measure.ts` (starts from a disposable server — see the script header).
 `bun run --aot` is not a fair runtime comparison: it performs the AOT compile on every invocation.
 Differential output (`deleted`/`rows`) is identical in all four modes.
 

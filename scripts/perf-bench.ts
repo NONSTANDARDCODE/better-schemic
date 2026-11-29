@@ -6,7 +6,7 @@
  *
  * Usage:
  *   docker run -d --rm --name sc-bench-db -p 18000:8000 \
- *     surrealdb/surrealdb:v2.2.2 start --user root --pass root --bind 0.0.0.0:8000 memory
+ *     surrealdb/surrealdb:v3.2.2 start --user root --pass root --bind 0.0.0.0:8000 memory
  *   bun scripts/perf-bench.ts
  *
  * Env: SC_BENCH_URL (default ws://127.0.0.1:18000), SC_BENCH_USER/PASS (default root/root).
@@ -53,11 +53,16 @@ async function bench(
   name: string,
   fn: () => Promise<unknown>,
   iterations: number,
-  rawMs?: number,
+  trips = 1,
+  reset?: () => Promise<unknown>,
 ): Promise<Sample> {
-  for (let i = 0; i < 3; i++) await fn()
+  for (let i = 0; i < 3; i++) {
+    if (reset) await reset()
+    await fn()
+  }
   const samples: number[] = []
   for (let i = 0; i < iterations; i++) {
+    if (reset) await reset()
     const started = performance.now()
     await fn()
     samples.push(performance.now() - started)
@@ -71,8 +76,7 @@ async function bench(
     opsPerSecond: 1000 / median,
     p95: percentile(samples, 0.95),
     p99: percentile(samples, 0.99),
-    rawMs,
-    roundTrips: 1,
+    roundTrips: trips,
   }
 }
 
@@ -89,6 +93,8 @@ async function main(): Promise<void> {
 
   // One round-trip per operation: execute.ts joins all statements into ONE script and calls
   // conn.query once (verified by the SQL-preview goldens). A wrapper would lose the SDK overloads.
+  const versionInfo = await db.version()
+  const serverVersion = versionInfo.version
   const client = orm(db, { schema: schemaDef })
 
   const seed = async (count: number): Promise<void> => {
@@ -108,6 +114,7 @@ async function main(): Promise<void> {
   await seed(SMALL)
   console.log(`[perf] seeded ${SMALL} rows`)
   const anchor = new RecordId(TABLE, 1)
+  const reset = (): Promise<unknown> => db.query(`DELETE ${TABLE}`)
 
   samples[samples.length] = await bench(
     "findUnique(id)",
@@ -134,6 +141,8 @@ async function main(): Promise<void> {
     "create",
     () => client.users.create({ data: { active: true, age: 42, name: "new", tags: [] } }),
     30,
+    1,
+    reset,
   )
   samples[samples.length] = await bench(
     "createMany(100)",
@@ -147,11 +156,15 @@ async function main(): Promise<void> {
         })),
       }),
     20,
+    1,
+    reset,
   )
   samples[samples.length] = await bench(
     "update(age)",
     () => client.users.updateMany({ data: { age: 44 }, where: { name: "user 1" } }),
     30,
+    1,
+    reset,
   )
   samples[samples.length] = await bench(
     "delete(id)",
@@ -160,6 +173,8 @@ async function main(): Promise<void> {
         .create({ data: { active: true, age: 1, name: "to delete", tags: [] } })
         .then((created) => client.users.delete({ where: { id: created.id } })),
     20,
+    2,
+    reset,
   )
 
   // Client-side cost of compiling a realistic read: no connection involved.
@@ -189,7 +204,7 @@ async function main(): Promise<void> {
   const lines: string[] = [
     "# ORM performance baseline",
     "",
-    `Generated ${new Date().toISOString()} against ${ENDPOINT} (disposable SurrealDB v3.2.2). Bun ${Bun.version}.`,
+    `Generated ${new Date().toISOString()} against ${ENDPOINT} (disposable SurrealDB ${serverVersion}). Bun ${Bun.version}.`,
     "",
     "| Scenario | iterations | median ms | p95 ms | p99 ms | ops/s | round-trips/op |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",

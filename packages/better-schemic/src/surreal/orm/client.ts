@@ -11,7 +11,7 @@
 
 import type { SurrealSession } from "surrealdb"
 
-import { asyncDisposable, type OrmClientBase } from "../../core/client"
+import { asyncDisposable, type OrmClientBase } from "../../core/client-base"
 
 import { createAdminOperations } from "./admin"
 import { type AiProvider, type AiSurface, createAiSurface } from "./ai"

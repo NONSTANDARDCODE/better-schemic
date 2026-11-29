@@ -19,7 +19,8 @@
     "./src/driver.ts",
     "./src/surreal/driver.ts",
     "./src/surreal/driver/surreal.ts",
-    "./lib/driver.js"
+    "./lib/driver.js",
+    "./lib/chunk-pt1ejnc2.js"
   ],
   "module": "lib/index.js",
   "types": "lib/index.d.ts",

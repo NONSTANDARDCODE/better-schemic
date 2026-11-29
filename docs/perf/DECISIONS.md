@@ -3,7 +3,7 @@
 | # | Question | Decision | Rationale / reversal |
 |---|---|---|---|
 | D1 | Which branch? | `perf/size-aot-tests`, created from `main` @ `36f4303`; never push to `main`, never publish, never bump. | User's protocol. |
-| D2 | Install third-party bundle skills? | No. Read all candidates in full; they target Metro/Rspack apps. Created `bundle-size-library` under `docs/perf/skills/` and registered it in `skills-lock.json` (`source: "."`, `sourceType: "local"`). `skills experimental_install --dry-run` resolves it correctly. | See `SKILLS-REVIEW.md`. |
+| D2 | Install third-party bundle skills? | No. Read all candidates in full; they target Metro/Rspack apps. Created `bundle-size-library` under `docs/perf/skills/` and registered it in `skills-lock.json` (`sourceType: "local"`, source path `./docs/perf/skills/bundle-size-library`). `skills experimental_install --dry-run` resolves it correctly. | See `SKILLS-REVIEW.md`. |
 | D3 | Turn `surrealdb` / `zod` into peers to shrink Bundlephobia? | No. Keep the single-copy dependency promise. Attack reachable code instead. | Reversible later as a breaking change if numbers justify it; needs a migration guide. |
 | D4 | Weaken or delete failing tests? | Never. A failing test after a change is a bug in the change. | User's protocol. |
 | D5 | Benchmark database? | Disposable in-memory/embedded SurrealDB only; no `.env` credentials or real URLs. | User's protocol. |
@@ -12,3 +12,4 @@
 | D8 | Benchmark database | Disposable Docker `surrealdb/surrealdb:v3.2.2` on `ws://127.0.0.1:18000`, memory backend, no `--rm` (the first run with `--rm` died during the 100k seed and hung the harness). | ORM emits 3.x SurrealQL (`type::record(s"t", …)`); v2.2.2 rejects it. No credentials, URLs or data from `.env`. |
 | D9 | Published sourcemaps | Excluded from the tarball via `files: ["lib", "src", "LICENSE", "!lib/**/*.map"]`; still generated locally. | 65% tarball reduction with no runtime change. If stack-trace mapping becomes part of the product contract, publish maps in a separate package instead. |
 | D10 | Build splitting | Enabled globally in `scripts/build.ts`. | -75% published JS; bin smoke-tested. Reversible by flipping one line. |
+| D11 | `sideEffects` after splitting | Declare the specific `lib/chunk-*.js` that calls `registerDriver` (currently `chunk-pt1ejnc2.js`), not `./lib/chunk-*.js`. | Marking all chunks removed the consumer's ability to tree-shake and cost +30% gzip on `s`/`table`. `bun run verify:pack` fails if the registration chunk is not declared. |

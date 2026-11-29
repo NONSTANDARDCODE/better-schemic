@@ -48,3 +48,10 @@ Top-level effects in the authoring chain: three `globalSingleton(Symbol.for(...)
 141 test files, 2309 tests, 17 `.assert.ts` type files. Relevant existing guards:
 `test/surreal/unit/bundle-purity.test.ts` (asserts authoring does not pull DDL/diff/CLI/core-cli-kit).
 No benchmark or perf script existed before this branch.
+
+## Post-audit correction (M23)
+
+This file is the Fase-0 snapshot. `src/surreal/orm/client.ts` now imports `core/client-base` (a
+side-effect-free lifecycle seam) instead of the `core` barrel, so **`cli-kit`/jiti/fs/magicast are no
+longer reachable from the ORM**. `test/surreal/unit/bundle-purity.test.ts` checks both the plain and
+the `splitting: true` bundles; `scripts/verify-pack.ts` checks the packed artifact.

@@ -2,7 +2,7 @@
 
 Branch: `perf/size-aot-tests` (from `main` @ `36f4303`). No push to `main`, no publish, no version bump.
 
-## Phase 0 — orientation (in progress)
+## Phase 0 — orientation (complete)
 
 - [x] Branch created.
 - [x] Read `AGENTS.md`, `package.json` (both packages), `build.config.ts`, `scripts/build.ts`,
@@ -13,7 +13,7 @@ Branch: `perf/size-aot-tests` (from `main` @ `36f4303`). No push to `main`, no p
 - [x] Architecture map from the explore agent (see `ARCHITECTURE.md` next commit). Key findings: authoring barrel is clean, ORM pulls the neutral core barrel (incl. cli-kit) via `src/surreal/orm/client.ts:14`; two top-level side effects (`registerDriver`, `asyncDisposable`); `fn` catalog allocated eagerly.
 - [x] `scripts/size-matrix.ts` (esbuild + Bun.build, deps included/external, min/gzip/brotli, pack stats, cold imports, metafile) → `BASELINE.md` + `size-baseline.json`. Baseline: 4.47 MiB tarball / 17.5 MiB unpacked / 421 files; ~132.5 KiB gzip for every authoring export, 205 KiB gzip for ORM.
 - [x] `scripts/perf-bench.ts` written; disposable SurrealDB v3.2.2 in Docker on `ws://127.0.0.1:18000` (SDK 2.x cannot create ORM SQL against v2.2.2 — `type::record(s"t", …)` is 3.x syntax; documented).
-- [ ] Baseline perf numbers → `BASELINE-PERF.md` (harness running).
+- [x] Baseline perf numbers → `BASELINE-PERF.md` (harness re-run with per-iteration reseed and live server-version detection).
 - [x] Baseline coverage + mutation score (Fase 1C): **not reintroduced** — `ROADMAP.md` records that coverage/mutation gates were deliberately removed; `bun test` (unit + PBT + fuzz) + `bun check` remain the gate. Added 23 behavioral tests instead (8 hardening + 7 security/edge + 2 logger redaction + 2 plugin triples + 4 API verbs).
 - [x] Round 1 re-analysis: discarded unbundled ESM (54.0/579.0 KiB vs 42.3/567.5 KiB), discovered and fixed a real logger redaction leak, added injection/unicode/typed-value goldens.
 - [x] Fase 2 first changes staged (not yet measured post-change): published tarball excludes sourcemaps; `splitting: true`; ORM imports `core/client` directly.

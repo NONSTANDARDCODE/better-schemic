@@ -1,42 +1,44 @@
 [
   {
+    "cpuMs": 133204,
+    "deleted": [
+      "1/1"
+    ],
     "mode": "bun run (source JIT)",
-    "wallMs": 160.0047810000001,
-    "cpuMs": 133915,
-    "rssKb": 48356,
+    "rows": 1,
+    "rssKb": 47504,
+    "wallMs": 164.01255700000002
+  },
+  {
+    "cpuMs": 14693425,
     "deleted": [
       "1/1"
     ],
-    "rows": 1
-  },
-  {
     "mode": "bun run --aot (source)",
-    "wallMs": 10663.399438000004,
-    "cpuMs": 15235218,
-    "rssKb": 488696,
+    "rows": 1,
+    "rssKb": 455760,
+    "wallMs": 10075.381859000001
+  },
+  {
+    "binaryBytes": 159013608,
+    "cpuMs": 85802,
     "deleted": [
       "1/1"
     ],
-    "rows": 1
-  },
-  {
     "mode": "compile --no-aot (binary)",
-    "wallMs": 129.07444499997655,
-    "cpuMs": 90678,
-    "rssKb": 39856,
-    "deleted": [
-      "1/1"
-    ],
-    "rows": 1
+    "rows": 1,
+    "rssKb": 39592,
+    "wallMs": 124.40548900002614
   },
   {
-    "mode": "compile --aot (binary)",
-    "wallMs": 60.53527399999439,
-    "cpuMs": 18230,
-    "rssKb": 34432,
+    "binaryBytes": 84196520,
+    "cpuMs": 15609,
     "deleted": [
       "1/1"
     ],
-    "rows": 1
+    "mode": "compile --aot (binary)",
+    "rows": 1,
+    "rssKb": 33664,
+    "wallMs": 56.18280899999081
   }
 ]

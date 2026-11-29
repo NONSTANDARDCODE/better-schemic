@@ -427,6 +427,7 @@ describe("pretty rendering", () => {
     const pretty = capture({ colors: false, redact: true, verbose: true })
     pretty.logger.emit(event({ preview }))
     expect(pretty.out()).not.toContain("hunter2")
+    expect(pretty.out()).toContain(REDACTED_MARKER)
 
     const json = capture({ format: "json", redact: true, verbose: true })
     json.logger.emit(event({ preview }))

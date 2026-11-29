@@ -8,26 +8,16 @@ import { loadProject, resolveConnectionConfig, type ResolvedConfig } from "./cli
 import type { OrmConfig } from "./config"
 import type { AnyConnectionEntry, ResolveContext } from "./connection"
 
+export { asyncDisposable, type OrmClientBase } from "./client-base"
+
 /**
- * The neutral bound-client contract. A driver's client extends this and adds its typed query surface.
- * it's an `AsyncDisposable`, so `await using db = await connect()` closes it at block exit.
+ * The neutral bound-client contract (re-exported above). A driver's client extends it and adds its
+ * typed query surface; `await using db = await connect()` closes it at block exit.
  *
  * DISPOSE RULE (hard): a MANAGED client (opened by {@link resolveConnection} + the driver's `connect`)
  * closes the connection it opened; a BYO client (wrapping the user's own pool) MUST make `close` a
  * NO-OP — we never close a connection the user owns. The driver enforces this at construction.
  */
-export type OrmClientBase = {
-  /** Close the underlying connection (managed ; a BYO client is a no-op — see the dispose rule). */
-  close(): Promise<void>
-} & AsyncDisposable
-
-/** Mixin the default `[Symbol.asyncDispose]` (= `close`) onto a client class's prototype. */
-export function asyncDisposable(proto: { close(): Promise<void> }): void {
-  ;(proto as { [Symbol.asyncDispose]?: () => Promise<void> })[Symbol.asyncDispose] =
-    function (this: { close(): Promise<void> }): Promise<void> {
-      return this.close()
-    }
-}
 
 /** Options for {@link resolveConnection}: which connection, and where the config lives. */
 export type ResolveConnectionOptions = {

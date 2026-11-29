@@ -23,8 +23,11 @@ const ROOT = path.join(import.meta.dir, "..")
 const PKG = path.join(ROOT, "packages", "better-schemic")
 const DOCS = path.join(ROOT, "docs", "perf")
 const TMP = mkdtempSync(path.join(tmpdir(), "sc-size-"))
-/** `--out=after` writes `BASELINE-after.md` / `size-baseline-after.json` instead of overwriting the baseline. */
+/** `--out=after` writes `SIZE-AFTER.md` / `size-after.json`; other suffixes get `-<suffix>`. */
 const SUFFIX = process.argv.find((arg) => arg.startsWith("--out="))?.slice(6) ?? ""
+const jsonName =
+  SUFFIX === "after" ? "size-after.json" : `size-baseline${SUFFIX ? `-${SUFFIX}` : ""}.json`
+const mdName = SUFFIX === "after" ? "SIZE-AFTER.md" : `BASELINE${SUFFIX ? `-${SUFFIX}` : ""}.md`
 
 /** Parse the pack manifest at the JSON boundary. */
 function parsePackItems(text: string): PackItem[] {
@@ -375,10 +378,7 @@ async function main(): Promise<void> {
     realistic,
     sourceMetafiles,
   }
-  writeFileSync(
-    path.join(DOCS, `size-baseline${SUFFIX ? `-${SUFFIX}` : ""}.json`),
-    `${JSON.stringify(result, null, 2)}\n`,
-  )
+  writeFileSync(path.join(DOCS, jsonName), `${JSON.stringify(result, null, 2)}\n`)
 
   const lines: string[] = [
     "# Size baseline (reproducible)",
@@ -427,12 +427,9 @@ async function main(): Promise<void> {
       lines.push("")
     }
   }
-  writeFileSync(
-    path.join(DOCS, `BASELINE${SUFFIX ? `-${SUFFIX}` : ""}.md`),
-    `${lines.join("\n")}\n`,
-  )
+  writeFileSync(path.join(DOCS, mdName), `${lines.join("\n")}\n`)
   rmSync(TMP, { force: true, recursive: true })
-  console.log(`[size] wrote ${path.join(DOCS, `BASELINE${SUFFIX ? `-${SUFFIX}` : ""}.md`)}`)
+  console.log(`[size] wrote ${path.join(DOCS, mdName)}`)
 }
 
 await main()

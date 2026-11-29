@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /* eslint-disable functional/no-loop-statements -- install/import checks are intentionally sequential. */
 /** Pack the runtime, install it in a clean directory, and exercise every published subpath + bin. */
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -62,6 +62,22 @@ function main(): void {
     ],
     fixture,
   )
+
+  // The registerDriver side effect now lives in a shared chunk after splitting. Keep the published
+  // sideEffects list honest: the manifest must declare that chunk, or bundlers may drop it.
+  const installed = path.join(fixture, "node_modules/better-schemic")
+  const registered = [...new Bun.Glob("lib/chunk-*.js").scanSync(installed)].find((file) =>
+    /registerDriver\w*\(surrealDriver/u.test(readFileSync(path.join(installed, file), "utf8")),
+  )
+  if (registered) {
+    const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8")) as {
+      sideEffects?: string[]
+    }
+    const declared = manifest.sideEffects?.some((entry) =>
+      registered.endsWith(entry.replace(/^\.\//u, "")),
+    )
+    if (!declared) throw new Error(`registration chunk ${registered} is not in sideEffects`)
+  }
 
   const maps = [
     ...new Bun.Glob("**/*.map").scanSync(path.join(fixture, "node_modules/better-schemic")),
