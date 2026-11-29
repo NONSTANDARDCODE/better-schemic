@@ -599,6 +599,19 @@ retries, validation, idempotency and undo. Live queries/reactive stores remain o
 - ✅ **M22.4 tools** — `defineProcedure`/`ai.tool` derive JSON Schema from the schemic, strip unknown keys, normalize errors (`issues`, never SQL/stack), derive idempotency + undo, and project to OpenAI function calling and MCP tools; `ai.registry` and `ai.contextTools` complete the surface.
 - ✅ **M22.5 tests/docs** — `test/surreal/unit/orm-ai.test.ts`, `test/surreal/unit/orm-api-hardening.test.ts`, `test/surreal/types/orm-ai.assert.ts`, `docs/AI-API.md`.
 
+## M23 — size / AOT / robustness re-analysis 🚧 *(in progress)*
+
+Branch `perf/size-aot-tests`. Worklog and measured before/after tables live in `docs/perf/`.
+Priority order: zero behavior/API regression → tests → size → Bun AOT → ORM runtime performance.
+
+- ✅ **M23.1 baselines** — `scripts/size-matrix.ts` (two bundlers × two dep modes × min/gzip/brotli, pack stats, cold imports, metafile) and `scripts/perf-bench.ts` (1k/100k rows, disposable SurrealDB 3.2.2). Baselines in `docs/perf/BASELINE.md` / `BASELINE-PERF.md`.
+- ✅ **M23.2 packaging** — shared chunks (`splitting: true`) and no sourcemaps in the published tarball: 4.47 → 0.92 MiB tarball, 3.47 → 0.88 MiB published JS, authoring `s`/`table` 17.7 → 12.5 KiB gzip.
+- ✅ **M23.3 ORM bundle diet** — ORM imports `core/client` instead of the neutral core barrel; no jiti/magicast/cli-kit in ORM bundles.
+- ✅ **M23.4 logger redaction fix** — verbose preview rows and error messages now honor `redact`, with red/green regression tests.
+- ✅ **M23.5 hardening tests** — 16 new behavioral goldens (error catalog, empty/large operands, deep logical nesting, escaped identifiers, API verbs, plugin triples, lifecycle).
+- 🚧 **M23.6 Bun AOT** — `fixtures/aot-app/` runs under `bun run --aot`, `bun compile --aot` and `--no-aot`; differential output is identical. AOT binary: 60.5 ms wall / 34,432 KB RSS vs 160 ms / 48,356 KB for source JIT. `bun check --aot` clean with TS100058 warnings documented. `bun test --aot` in progress.
+- ⏳ **M23.7 rounds** — re-measure and re-read the diff; add more tests and hot-path AOT typing where measured gains justify it.
+
 ## Removed (deliberate decision)
 
 In a slimming pass to free the ORM for large changes, the following were removed entirely:

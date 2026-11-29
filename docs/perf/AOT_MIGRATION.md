@@ -1,0 +1,60 @@
+# Bun AOT migration log
+
+## Toolchain
+
+- Bun `1.4.6-canary.1+e58549b9c` (AOT is experimental; pin this version for AOT jobs).
+- `bun compile --help` exposes `--aot`, `--no-aot`, `--library`, `--explain`, `--explain=guards`,
+  `--trim`, `--trim-locales`, `--no-compile-function-source`, `--aot-order`,
+  `--aot-record-order`, `--aot-harden`.
+- Adapter: **library**, not app. We make the package compilable and prove it with
+  `fixtures/aot-app/` (ORM + softDelete plugin + DDL against a disposable SurrealDB 3.2.2 at
+  `ws://127.0.0.1:18000`).
+
+## Fase 0 — source audit (read-only)
+
+| Pattern | Where | Status |
+|---|---|---|
+| `eval` / `new Function` in `src/` | none (only doc comments in `aot.ts`, `plugin.ts`, kind registry) | OK |
+| built-in prototype writes | none in library code; `asyncDisposable` writes a symbol on `ClientRuntime.prototype` (our own class) | OK |
+| dynamic `import()` / `require()` | only tooling: `surreal/connection.ts`, `core/config.ts`, `core/cli-kit/schema.ts`, CLI engine | ORM/authoring path clean |
+| `import.meta` | CLI/config only | ORM/authoring path clean |
+| `process.versions` reads | none in `src/` | OK |
+| top-level side effects | `registerDriver` (`surreal/driver.ts`), `globalThis` registries (`pure.ts`), `asyncDisposable` (`orm/client.ts`) | See `DECISIONS.md` |
+
+## Checks
+
+- `bun check --aot fixtures/aot-app/main.ts`: **0 errors**, 191 files / 68,938 lines.
+  Warnings TS100058 (runtime-compiled RegExp) in `orm/ai/query.ts:118`, `pure.ts:163`,
+  `pure.ts:5823`; plus 1 runtime RegExp in `surrealdb` and 12 in Zod. No suppression added —
+  these are real dynamic patterns, not build blockers.
+- `bun run --aot fixtures/aot-app/main.ts`: runs successfully; emits the same deterministic
+  `{"deleted":1,"rows":1,...}` as JIT (the `cpuMs`/`rssKb` fields are expected to differ).
+- `bun compile --aot` and `bun compile --no-aot`: both succeed. Build id `78d45963e18e0e1797db6b37b7c54577`.
+
+## Measurements (median of 15 runs)
+
+| Mode | Wall ms | CPU µs | RSS KB | Binary |
+|---|---:|---:|---:|---:|
+| `bun run` (source JIT) | 160.0 | 133,915 | 48,356 | n/a |
+| `bun run --aot` (source; recompiles each run) | 10,663.4 | 15,235,218 | 488,696 | n/a |
+| `bun compile --no-aot` (binary) | 129.1 | 90,678 | 39,856 | 152 MiB |
+| `bun compile --aot` (binary) | **60.5** | **18,230** | **34,432** | **81 MiB** |
+
+AOT binary vs source JIT: **-62% wall, -86% CPU, -29% RSS, -47% binary size vs --no-aot**.
+`bun run --aot` is not a fair runtime comparison: it performs the AOT compile on every invocation.
+Differential output (`deleted`/`rows`) is identical in all four modes.
+
+## `bun compile --explain`
+
+- 191 modules bundled in ~657 ms; **5,426 slow-path causes** not shown (20 printed).
+- Top untyped files: `surreal/pure.ts` 28.2% typed (340/1,205 accesses), `orm/decode.ts` 15.6%
+  (39/250), `orm/compiler/mutate.ts` 39.1% (125/319), `orm/logger/logger.ts` 37.7% (106/281),
+  `orm/reads.ts` 34.1% (83/243).
+- Causes: `unknown-object` (mostly SDK/row values) and `unknown-callee` in `orm/ai/query.ts:178`.
+- Recommendation: for AOT services, type the hydration boundary (`decode.ts`) first. Kept as a
+  documented follow-up rather than a risky rewrite during this branch.
+
+## Rollback
+
+`bun compile --no-aot` (or plain `bun run`) keeps JIT semantics. No library source was changed for
+AOT compatibility in this branch.
