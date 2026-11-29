@@ -16,6 +16,7 @@ const MAGIC_56 = 56
 const MAGIC_60 = 60
 const MAGIC_789 = 789
 const MAGIC_999 = 999
+const REDACTED_MARKER = "[redacted]"
 // The query logger: option/env resolution, level/format gating, the three renderers, auto-explain
 // and the executor wiring (reads, writes, explain, raw, context, transactions, errors). Offline.
 import { describe, expect, test } from "bun:test"
@@ -419,6 +420,26 @@ describe("pretty rendering", () => {
     json.logger.emit(event())
     expect(json.out()).toContain('"[redacted]"')
     expect(json.out()).not.toContain(":18")
+  })
+
+  test("redact masks verbose preview rows (pretty + json)", () => {
+    const preview = [{ password: "hunter2", safe: 1 }]
+    const pretty = capture({ colors: false, redact: true, verbose: true })
+    pretty.logger.emit(event({ preview }))
+    expect(pretty.out()).not.toContain("hunter2")
+
+    const json = capture({ format: "json", redact: true, verbose: true })
+    json.logger.emit(event({ preview }))
+    expect(json.out()).not.toContain("hunter2")
+    expect(json.out()).toContain(REDACTED_MARKER)
+  })
+
+  test("redact masks secret-bearing error messages", () => {
+    for (const format of ["pretty", "compact", "json"] as const) {
+      const c = capture({ colors: false, format, redact: true })
+      c.logger.emit(event({ error: new Error("bad token=abc123") }))
+      expect(c.out()).not.toContain("abc123")
+    }
   })
 
   test("errors render with code, message and an optional stack", () => {

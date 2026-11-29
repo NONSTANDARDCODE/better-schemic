@@ -420,12 +420,14 @@ function renderPretty(
     body.push(palette.paint("\u001B[2m", "rows"))
 
     event.preview.forEach((row) => {
-      body.push(
-        `${palette.paint("\u001B[90m", "↳")} ${renderValue(row, palette, opts.maxValueLength)}`,
-      )
+      const value = opts.redact
+        ? palette.paint("\u001B[2m", REDACTED)
+        : renderValue(row, palette, opts.maxValueLength)
+      body.push(`${palette.paint("\u001B[90m", "↳")} ${value}`)
     })
   }
-  if (event.error !== undefined) body.push(...errorLines(event.error, palette, opts.stack))
+  if (event.error !== undefined)
+    body.push(...errorLines(event.error, palette, opts.stack, opts.redact))
 
   return box(title, body, footer(event, opts, palette, counter))
 }
@@ -469,7 +471,7 @@ function box(title: string, body: readonly string[], foot: string): string[] {
 }
 
 /** The `⛔ [CODE] message` block (plus the stack when `stack` is on). */
-function errorLines(error: unknown, palette: Palette, stack: boolean): string[] {
+function errorLines(error: unknown, palette: Palette, stack: boolean, redact: boolean): string[] {
   const record = (error ?? {}) as {
     code?: unknown
     message?: unknown
@@ -477,11 +479,11 @@ function errorLines(error: unknown, palette: Palette, stack: boolean): string[] 
     stack?: unknown
   }
   const code = record.code ?? record.name ?? "Error"
-  const message = record.message ?? String(error)
+  const message = redact ? REDACTED : (record.message ?? String(error))
   const lines = [
     `${palette.paint("\u001B[1;31m", `⛔ [${stringCoerce(code)}]`)} ${palette.paint("\u001B[31m", stringCoerce(message))}`,
   ]
-  if (stack && typeof record.stack === "string") {
+  if (!redact && stack && typeof record.stack === "string") {
     record.stack
       .split("\n")
       .slice(1, STACK_LINES)
@@ -522,7 +524,9 @@ function renderCompact(
     line += `  ${palette.paint(
       "\u001B[31m",
 
-      `⛔ [${stringCoerce(record.code ?? "Error")}] ${stringCoerce(record.message ?? event.error)}`,
+      `⛔ [${stringCoerce(record.code ?? "Error")}] ${
+        opts.redact ? REDACTED : stringCoerce(record.message ?? event.error)
+      }`,
     )}`
   }
   return line
@@ -563,7 +567,7 @@ function renderJson(event: QueryLogEvent, level: string, opts: ResolvedLoggerOpt
     ...(rows ? { rows } : {}),
     ...(event.plans && event.plans.length > 0 ? { plans: event.plans } : {}),
     ...(event.preview && event.preview.length > 0
-      ? { preview: event.preview.map((row) => jsonSafe(row)) }
+      ? { preview: event.preview.map((row) => (opts.redact ? REDACTED : jsonSafe(row))) }
       : {}),
     ...(event.error === undefined
       ? {}
@@ -571,7 +575,9 @@ function renderJson(event: QueryLogEvent, level: string, opts: ResolvedLoggerOpt
           error: {
             code: (event.error as { code?: unknown }).code,
 
-            message: (event.error as { message?: unknown }).message ?? stringCoerce(event.error),
+            message: opts.redact
+              ? REDACTED
+              : ((event.error as { message?: unknown }).message ?? stringCoerce(event.error)),
             name: (event.error as { name?: unknown }).name ?? "Error",
           },
         }),
