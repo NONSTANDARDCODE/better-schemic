@@ -85,6 +85,9 @@ One-line entry per export. `included` bundles Zod/SDK (comparable to Bundlephobi
 
 ## Realistic consumers
 
+Cold-import wall times are spawn-bound and noisy (they include process startup); treat the
+gzip columns as the stable comparison.
+
 | Fixture | before incl / ext | after incl / ext | cold import before → after |
 | --- | ---: | ---: | ---: |
 | schema-only | 132.5 KiB / 17.8 KiB | 127.3 KiB / 12.5 KiB | 70 → 180 ms |

@@ -91,6 +91,9 @@ lines.push(
   "",
   "## Realistic consumers",
   "",
+  "Cold-import wall times are spawn-bound and noisy (they include process startup); treat the",
+  "gzip columns as the stable comparison.",
+  "",
   "| Fixture | before incl / ext | after incl / ext | cold import before → after |",
   "| --- | ---: | ---: | ---: |",
 )
