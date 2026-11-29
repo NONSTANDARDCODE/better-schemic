@@ -138,12 +138,22 @@ export type UpsertRuntimeArgs = {
   omit?: unknown
   only?: unknown
   onMissing?: unknown
+  patches?: unknown
   return?: unknown
   scope?: unknown
   select?: unknown
   timeout?: unknown
   update?: unknown
   where?: unknown
+}
+
+export type UpsertDeltaManyRuntimeArgs = {
+  context?: unknown
+  data?: readonly unknown[]
+  meta?: Record<string, unknown>
+  omit?: unknown
+  onMissing?: unknown
+  select?: unknown
 }
 
 export type UpsertDeltaRuntimeArgs = {

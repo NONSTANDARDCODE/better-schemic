@@ -41,17 +41,24 @@ import { execute, sqlPreview, type Statement } from "./execute"
 import { runWithHooks } from "./hooks"
 import type { ModelMeta } from "./meta"
 import {
+  attachBatchPlan,
+  attachExecutionControls,
   attachExplain,
+  attachPrepare,
+  attachRowHelpers,
   attachSql,
   attachThrow,
+  type ExecutionControlsState,
   type ExplainKey,
   type ExplainResult,
   lazyResult,
   type SqlPreview,
   type ThrowingResult,
 } from "./results"
+import { createSearchOperation } from "./search"
 import type { OperationContext } from "./types/context"
 import type { OperationKind } from "./types/hooks"
+import type { RetryOptions } from "./types/transaction"
 
 /** The read methods a delegate exposes (the runtime side of the typed `Delegate` interface). */
 export function createReadOperations(meta: ModelMeta, ctx: DelegateContext) {
@@ -67,6 +74,7 @@ export function createReadOperations(meta: ModelMeta, ctx: DelegateContext) {
       finishRead(ctx, prepare(meta, ctx, args, "findOne", { one: true })),
     findUnique: (args: ReadArgs) => finishRead(ctx, prepareUnique(meta, ctx, args)),
     paginate: (args: PaginateRuntimeArgs) => finishRead(ctx, paginatePlan(meta, ctx, args)),
+    search: createSearchOperation(meta, ctx),
   } satisfies Record<string, unknown>
 }
 
@@ -77,6 +85,9 @@ type ReadRuntimeArgs = {
   readonly explain?: unknown
   /** Per-call hook metadata (`findMany({ meta })`). */
   readonly meta?: Record<string, unknown>
+  readonly requestTimeout?: number
+  readonly retry?: RetryOptions
+  readonly signal?: AbortSignal
   readonly where?: unknown
 }
 
@@ -90,6 +101,8 @@ type PreparedStatement = {
 export type PreparedRead = {
   /** Per-call scope override, resolved against the client's context at run time. */
   readonly context?: OperationContext
+  /** Client-side execution controls from the call args (modifiers can override them). */
+  readonly controls: ExecutionControlsState
   /** Interpret the raw rows of the prepared statements. */
   readonly decode: (rows: readonly unknown[]) => unknown
   /** `explain: true` — return the plan instead of executing. */
@@ -158,6 +171,11 @@ function prepared(
   },
 ): PreparedRead {
   return {
+    controls: {
+      ...(args.requestTimeout === undefined ? {} : { requestTimeout: args.requestTimeout }),
+      ...(args.retry === undefined ? {} : { retry: args.retry }),
+      ...(args.signal === undefined ? {} : { signal: args.signal }),
+    },
     decode: extras.decode,
     explain: args.explain === true,
     meta,
@@ -409,8 +427,18 @@ function prepareUnique(meta: ModelMeta, ctx: DelegateContext, args: ReadArgs): P
 }
 
 /** Run a prepared read (one round-trip) and decode its result. */
-async function runPrepared(ctx: DelegateContext, prepared: PreparedRead): Promise<unknown> {
+async function runPrepared(
+  ctx: DelegateContext,
+  prepared: PreparedRead,
+  overrides: ExecutionControlsState = {},
+  extraVars?: Record<string, unknown>,
+): Promise<unknown> {
   const hooks = ctx.hooks
+  const controls = {
+    ...(ctx.signal === undefined ? {} : { signal: ctx.signal }),
+    ...prepared.controls,
+    ...overrides,
+  }
   const first = prepared.statements[0].statement
   const meta = hooks ? resolveMeta(ctx, prepared.context, prepared.hookMeta) : undefined
   return runWithHooks(
@@ -423,17 +451,32 @@ async function runPrepared(ctx: DelegateContext, prepared: PreparedRead): Promis
       ...(meta ? { meta } : {}),
     },
     async () => {
-      const out = await execute(ctx.conn, {
-        debug: ctx.debug,
-        logger: ctx.logger,
-        operation: prepared.operation,
-        statements: prepared.statements.map((entry) => entry.statement),
-        table: prepared.meta.name,
-        ...contextOption(ctx, prepared.context),
-      })
-      return prepared.decode(out.rows)
+      const rows = await runPreparedRows(ctx, prepared, controls, extraVars)
+      return prepared.decode(rows)
     },
   )
+}
+
+/** Execute a prepared read's statements WITHOUT decoding (the `.prepare()` handle decodes). */
+async function runPreparedRows(
+  ctx: DelegateContext,
+  prepared: PreparedRead,
+  controls: ExecutionControlsState,
+  extraVars?: Record<string, unknown>,
+): Promise<readonly unknown[]> {
+  const out = await execute(ctx.conn, {
+    debug: ctx.debug,
+    logger: ctx.logger,
+    operation: prepared.operation,
+    ...(extraVars === undefined ? {} : { extraVars }),
+    statements: prepared.statements.map((entry) => entry.statement),
+    table: prepared.meta.name,
+    ...contextOption(ctx, prepared.context),
+    ...(controls.requestTimeout === undefined ? {} : { requestTimeout: controls.requestTimeout }),
+    ...(controls.retry === undefined ? {} : { retry: controls.retry }),
+    ...(controls.signal === undefined ? {} : { signal: controls.signal }),
+  })
+  return out.rows
 }
 
 /** Run `EXPLAIN` for every prepared statement (ONE round-trip) — never the real query. */
@@ -482,25 +525,53 @@ export function finishRead(ctx: DelegateContext, prepared: PreparedRead): unknow
     )
   if (ctx.compileOnly) return preview()
 
+  const overrides: ExecutionControlsState = {}
   const result = prepared.explain
     ? explainPrepared(ctx, prepared)
-    : attachExplain(
-        prepared.resultMode === "one"
-          ? throwingPrepared(ctx, prepared)
-          : lazyPrepared(ctx, prepared),
-        () => explainPrepared(ctx, prepared),
+    : attachExecutionControls(
+        attachExplain(
+          prepared.resultMode === "one"
+            ? throwingPrepared(ctx, prepared, overrides)
+            : attachRowHelpers(lazyPrepared(ctx, prepared, overrides)),
+          () => explainPrepared(ctx, prepared),
+        ),
+        overrides,
       )
-  return attachSql(result, preview)
+  const withSql = attachSql(result, preview)
+  if (prepared.explain) return withSql
+
+  // `.prepare()` replays the SAME compiled statements with fresh named `$param` values.
+  const preparedStatement = (name?: string) => ({
+    execute: (values: Record<string, unknown> = {}): Promise<unknown> =>
+      runPreparedRows(ctx, prepared, prepared.controls, values).then(prepared.decode),
+    name,
+    toSQL: preview,
+  })
+  const withPrepare = attachPrepare(withSql, preparedStatement)
+  return attachBatchPlan(withPrepare, {
+    decode: prepared.decode,
+    operation: prepared.operation,
+    statements: prepared.statements.map(({ statement }) => statement),
+    table: prepared.meta.name,
+  })
 }
 
 /** A lazy read (runs on await). */
-function lazyPrepared(ctx: DelegateContext, prepared: PreparedRead): Promise<unknown> {
-  return lazyResult(() => runPrepared(ctx, prepared))
+function lazyPrepared(
+  ctx: DelegateContext,
+  prepared: PreparedRead,
+  overrides: ExecutionControlsState = {},
+): Promise<unknown> {
+  return lazyResult(() => runPrepared(ctx, prepared, overrides))
 }
 
 /** A lazy read with `.throw()` attached (the miss carries `NotFoundInfo`). */
-function throwingPrepared(ctx: DelegateContext, prepared: PreparedRead): ThrowingResult<unknown> {
-  return attachThrow(lazyPrepared(ctx, prepared), () => ({
+function throwingPrepared(
+  ctx: DelegateContext,
+  prepared: PreparedRead,
+  overrides: ExecutionControlsState = {},
+): ThrowingResult<unknown> {
+  return attachThrow(lazyPrepared(ctx, prepared, overrides), () => ({
     operation: prepared.operation,
     surql: prepared.statements[0]?.statement.sql,
     table: prepared.meta.name,

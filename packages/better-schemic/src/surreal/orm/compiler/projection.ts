@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- The comment records why FieldRef entries must be checked before plain objects. */
 /**
  * The projection compiler — `select`/`omit`/`value` lowered to BOTH the SQL projection text and the
  * {@link ProjectionSpec} the decoder walks (`../decode`), so what the statement returns and how it's
@@ -494,16 +495,8 @@ function compileEntry(
     })
     return
   }
-  if (isPlainObject(entry)) {
-    const nested = [...prefix, key]
-
-    Object.entries(entry).forEach(([childKey, child]) => {
-      if (child === undefined || child === false) return
-
-      compileEntry(meta, childKey, child, nested, parts, fields, binds, operation, split)
-    })
-    return
-  }
+  // A FieldRef is structurally a plain object — check the ref/fragment channel FIRST so a
+  // callback's `{ name: u.name }` lowers to `name` instead of being walked as a nested shape.
   if (isLowerableValue(entry)) {
     if (prefix.length > 0) {
       throw compileError(
@@ -513,13 +506,24 @@ function compileEntry(
       )
     }
     const expr = renderValue(entry, binds, binds.ctx())
-    parts.push(`${expr} AS ${escapeIdent(key)}`)
+    // A plain field ref renders as its own path — keep `id` (not `id AS id`) like the object form.
+    parts.push(expr === escapeIdent(key) ? expr : `${expr} AS ${escapeIdent(key)}`)
     fields.push({
       computed: true,
       each: false,
       expr,
       out: [key],
       source: [key],
+    })
+    return
+  }
+  if (isPlainObject(entry)) {
+    const nested = [...prefix, key]
+
+    Object.entries(entry).forEach(([childKey, child]) => {
+      if (child === undefined || child === false) return
+
+      compileEntry(meta, childKey, child, nested, parts, fields, binds, operation, split)
     })
     return
   }

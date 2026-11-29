@@ -18,6 +18,38 @@
  * entry — this subpath  consumes it. The typed query surface documents it in
  * `docs/ORM-COVERAGE.md` (surface) and `docs/orm-syntax-map.md` (live-verified SurrealQL).
  */
+export { defineFn, param } from "../pure"
+export type {
+  AiCatalog,
+  AiCatalogOptions,
+  AiCatalogSchema,
+  AiMessage,
+  AiPolicy,
+  AiProvider,
+  AiQueryOptions,
+  AiQueryResult,
+  AiRegistry,
+  AiSurface,
+  AiTelemetryEvent,
+  AiTool,
+  AiToolOptions,
+  AiToolResult,
+  Procedure,
+} from "./ai"
+export {
+  createAiCatalog,
+  createAiPolicy,
+  createAiRegistry,
+  createAiSurface,
+  createAiTool,
+  createContextTools,
+  defineProcedure,
+  normalizeSql,
+  statementCount,
+  validateGeneratedSql,
+} from "./ai"
+export { createApiOperations, defineApi } from "./api"
+export { type BatchTuple, createBatchOperation } from "./batch"
 export {
   type Client,
   clientRef,
@@ -65,16 +97,19 @@ export {
   OrmError,
   type OrmErrorCode,
   type OrmErrorOptions,
+  type ValidationIssue,
 } from "./errors"
 export {
   execute,
   type ExecuteOptions,
   type ExecuteResult,
+  type ExecutionControls,
   type Queryable,
   sqlPreview,
   type Statement,
   statementParts,
 } from "./execute"
+export { graphFragment } from "./graph"
 export { createQueryLogger, resolveLogger } from "./logger"
 export type {
   ColumnMeta,
@@ -95,14 +130,28 @@ export {
   attachSql,
   attachThrow,
   type BatchResult,
+  type ExecutionControlsResult,
+  type ExecutionControlsState,
   lazyResult,
   type NotFoundInfo,
+  type PreparedResult,
+  type PreparedStatement,
+  type RowHelpers,
   type SqlPreview,
   type StatementResult,
   statementResult,
   type ThrowingResult,
 } from "./results"
 export { buildSchemaIndex, isSchemaDef, schema } from "./schema"
+export {
+  clampSearchLimit,
+  defineSearch,
+  SEARCH_DEFAULT_LIMIT,
+  SEARCH_EF,
+  SEARCH_MAX_LIMIT,
+  SEARCH_MIN_SIMILARITY,
+  SEARCH_RRF_K,
+} from "./search"
 export {
   defineGlossary,
   defineMetric,
@@ -121,7 +170,14 @@ export type {
   ServerVersion,
   TableInfo,
 } from "./types/admin"
-export type { ApiBodyOptions, ApiOperations, ApiRequestOptions } from "./types/api"
+export type {
+  ApiBodyOptions,
+  ApiDescriptor,
+  ApiEndpoint,
+  ApiOperations,
+  ApiRequestOptions,
+  TypedApi,
+} from "./types/api"
 export type { AuthOperations } from "./types/auth"
 export type {
   CallContext,
@@ -226,13 +282,16 @@ export type {
   TableAt,
   TableKeys,
 } from "./types/schema"
+export type { SearchArgs, SearchFuse, SearchResult, SearchSource } from "./types/search"
 export type {
   AggField,
+  AggOperand,
   AggregateArgs,
   AggregateEntry,
   AggregateSelect,
   AggregateShape,
   Aggregator,
+  CallbackShape,
   CountArgs,
   FindManyArgs,
   FindManyResult,
@@ -242,12 +301,19 @@ export type {
   FindUniqueResult,
   FragmentResult,
   GroupByKey,
+  HavingArg,
   OrderByArg,
+  OrderByCallback,
+  OrderByDirection,
+  OrderByEntry,
+  OrderByInput,
   PathValue,
   RangeArg,
   ReadArgs,
   ResultOf,
   SelectArg,
+  SelectCallback,
+  SelectedOf,
   SelectedShape,
   SelectEntry,
   SelectExpr,
@@ -255,6 +321,7 @@ export type {
   Simplify,
   WithArg,
 } from "./types/select"
+export type { UniqueTargetWhere } from "./types/select"
 export type {
   RetryOptions,
   RetryReason,
@@ -278,11 +345,13 @@ export type {
   OrderedFilter,
   PathFilter,
   RecordFilter,
+  RowRefs,
   ScalarShorthand,
   StringFilter,
   UniversalFilter,
   ValueShorthand,
   Where,
+  WhereCallback,
   WhereInput,
   WherePaths,
 } from "./types/where"
@@ -328,6 +397,7 @@ export type {
   UpsertArgs,
   UpsertDeltaArgs,
   UpsertDeltaFor,
+  UpsertDeltaManyArgs,
   UpsertDeltaResult,
   UpsertManyArgs,
   WriteData,
@@ -338,3 +408,4 @@ export type {
   WriteValue,
   WrittenResult,
 } from "./types/write"
+export type { ParseMode, SafeParseResult, ValidateDelegate } from "./validate"

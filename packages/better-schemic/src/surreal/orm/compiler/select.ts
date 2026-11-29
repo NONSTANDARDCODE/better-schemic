@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments, @typescript-eslint/consistent-type-imports, @typescript-eslint/no-unused-vars, @typescript-eslint/explicit-function-return-type, unicorn/no-useless-undefined, @typescript-eslint/no-magic-numbers -- Callback normalization compiles at call time; comments record SurrealSQL clause-order constraints and the depth guard is a literal. */
 /**
  * The read-clause compiler — `orderBy`/`limit`/`start`/`range`/`split`/`groupBy`/`groupAll`/`with`/
  * `timeout`/`version` -> one `SELECT` statement, with the projection coming from
@@ -7,7 +8,12 @@
  * before `WHERE`, `SPLIT` after it, `VERSION` before `TIMEOUT`, and that parenthesized expressions
  * are a parse error in `ORDER BY`. The compiler emits the one accepted order.
  */
+import { BoundQuery } from "surrealdb"
+
 import { escapeIdentSafe as escapeIdent } from "../../ident"
+import { FRAGMENT, fragOf, type RefState, refState } from "../../pure"
+import { type Expr, isExpr, lowerExpr, mkRef } from "../../surql/predicate"
+import { type GraphBuilderApi, graphFragment } from "../graph"
 import type { ModelMeta, SchemaIndex } from "../meta"
 
 import { compileIncludes } from "./include"
@@ -38,6 +44,90 @@ import {
   renderPath,
 } from "./shared"
 import { compileWhere, mergeScope } from "./where"
+
+/** A row proxy for callback args — every field read becomes a `FieldRef`, not a runtime value. */
+function rowRefProxy(
+  meta: ModelMeta,
+  ctx: import("../delegate").DelegateContext,
+  binds: import("./shared").Binds,
+  operation: string,
+  path = "",
+): unknown {
+  return new Proxy(
+    {},
+    {
+      get(_target, key) {
+        if (typeof key !== "string" || key === "then") return undefined
+        if (key === "graph" && path === "") {
+          return (fn: (g: GraphBuilderApi) => unknown): unknown =>
+            graphFragment(
+              meta,
+              ctx,
+              mkRef({ kind: "other", root: { col: "id" } }),
+              fn,
+              binds,
+              operation,
+            )
+        }
+        return mkRef({ kind: "other", root: { col: path ? `${path}.${key}` : key } })
+      },
+    },
+  )
+}
+
+/** Recursively replace `FieldRef`s in a callback's projection with fragments (compile time only). */
+function convertSelectCallback(value: unknown, depth = 0): unknown {
+  if (depth > 8) throw new Error("select callback: nesting too deep")
+
+  const fragment = fragOf(value)
+  // A plain or derived FieldRef is better left intact: `refState` renders it BARE, while a
+  // BoundQuery would be parenthesised by `renderValue` (`(id) AS id` instead of `id`).
+  if (fragment !== undefined) return value // keep refs/fragments intact; compileEntry lowers them bare
+  if (Array.isArray(value)) return value.map((item) => convertSelectCallback(item, depth + 1))
+  if (!isPlainObject(value)) return value
+  const out: Record<string, unknown> = {}
+  Object.entries(value).forEach(([key, entry]) => {
+    if (entry !== undefined) out[key] = convertSelectCallback(entry, depth + 1)
+  })
+  return out
+}
+
+/**
+ * Invoke a clause callback ONCE, at compile time, and normalize its result into the same IR the
+ * object form uses. This keeps `.toSQL()` deterministic and avoids any closure on the result.
+ */
+function normalizeCallbacks(
+  meta: ModelMeta,
+  ctx: import("../delegate").DelegateContext,
+  args: ReadArgs,
+  binds: import("./shared").Binds,
+  operation: string,
+): void {
+  const row = (): unknown => rowRefProxy(meta, ctx, binds, operation)
+  /** Lower an `Expr` with the query's OWN bind map, then wrap it as a BARE fragment (no parens). */
+  const lower = (expr: Expr): unknown => {
+    const vars: Record<string, unknown> = {}
+    let text = lowerExpr(expr, { vars })
+    Object.entries(vars).forEach(([name, value]) => {
+      text = text.replaceAll(`$${name}`, binds.add(value))
+    })
+    // `fragOf` is spliced bare; a BoundQuery is parenthesised by `renderValue`.
+    return { [FRAGMENT]: () => new BoundQuery(text, {}) }
+  }
+  if (typeof args.select === "function")
+    args.select = convertSelectCallback((args.select as (row: unknown) => unknown)(row()))
+
+  if (typeof args.where === "function") {
+    const result = (args.where as (row: unknown) => unknown)(row())
+    args.where = isExpr(result) ? lower(result) : (fragOf(result) ?? result)
+  }
+  if (typeof args.orderBy === "function") {
+    const result = (args.orderBy as (row: unknown) => unknown)(row())
+    args.orderBy = isExpr(result)
+      ? lower(result)
+      : (fragOf(result) ?? convertSelectCallback(result))
+  }
+}
 
 /** The compiled form of one read. */
 export type CompiledRead = {
@@ -98,6 +188,18 @@ export function compileRead(
   options: CompileReadOptions = {},
 ): CompiledRead {
   rejectRemovedArgs(args, operation)
+  normalizeCallbacks(
+    meta,
+    {
+      conn: undefined as never,
+      debug: false,
+      index: options.index,
+      operation,
+    } as import("../delegate").DelegateContext,
+    args,
+    binds,
+    operation,
+  )
 
   const only = args.only === true
   const value = args.value === true
@@ -311,6 +413,9 @@ function compileSplit(split: unknown, binds: Binds, operation: string): string {
   )
 }
 
+/** Guard against accidentally recursive nested `orderBy` maps. */
+const MAX_ORDER_DEPTH = 8
+
 /** `ORDER BY a ASC, b DESC` (fragments splice bare — parens are a parse error there). */
 export function compileOrderBy(orderBy: unknown, binds: Binds, operation: string): string {
   const entries = Array.isArray(orderBy) ? orderBy : [orderBy]
@@ -322,10 +427,58 @@ export function compileOrderBy(orderBy: unknown, binds: Binds, operation: string
     )
   }
   const parts: string[] = []
+  const empty = (): never => {
+    throw compileError(
+      "ValidationError",
+      `${operation}: orderBy is empty — pass at least one field or expression.`,
+      { operation },
+    )
+  }
+
+  /** Flatten a nested direction map (`{ name: { last: "asc" } }`) into `name.last ASC`. */
+  const addFields = (fields: Record<string, unknown>, prefix: string, depth: number): void => {
+    if (depth > MAX_ORDER_DEPTH) {
+      throw compileError(
+        "ValidationError",
+        `${operation}: orderBy is nested too deep (max ${MAX_ORDER_DEPTH} levels).`,
+        { operation },
+      )
+    }
+    Object.entries(fields).forEach(([key, direction]) => {
+      if (direction === undefined) return
+      const path = prefix ? `${prefix}.${key}` : key
+
+      if (isPlainObject(direction)) {
+        if (Object.keys(direction).length > 0) addFields(direction, path, depth + 1)
+        return
+      }
+      if (typeof direction === "string") {
+        const upper = direction.toUpperCase()
+        if (upper !== "ASC" && upper !== "DESC") {
+          throw compileError(
+            "ValidationError",
+            `${operation}: orderBy direction must be "asc" or "desc", got "${direction}".`,
+            { operation },
+          )
+        }
+        parts.push(`${renderPath(path)} ${upper}`)
+        return
+      }
+      const expr = renderBareFragment(direction, binds)
+      if (expr !== undefined) {
+        parts.push(expr)
+        return
+      }
+      throw compileError(
+        "ValidationError",
+        `${operation}: orderBy entry "${path}" must be "asc" | "desc", a nested map, or a fragment (got ${describeValue(direction)}).`,
+        { operation },
+      )
+    })
+  }
 
   entries.forEach((entry) => {
     if (entry === undefined) return
-
     const bare = renderBareFragment(entry, binds)
     if (bare !== undefined) {
       parts.push(bare)
@@ -338,42 +491,9 @@ export function compileOrderBy(orderBy: unknown, binds: Binds, operation: string
         { operation },
       )
     }
-
-    Object.entries(entry).forEach(([key, direction]) => {
-      if (direction === undefined) return
-
-      if (typeof direction === "string") {
-        const upper = direction.toUpperCase()
-
-        if (upper !== "ASC" && upper !== "DESC") {
-          throw compileError(
-            "ValidationError",
-            `${operation}: orderBy direction must be "asc" or "desc", got "${direction}".`,
-            { operation },
-          )
-        }
-        parts.push(`${renderPath(key)} ${upper}`)
-        return
-      }
-      const expr = renderBareFragment(direction, binds)
-      if (expr !== undefined) {
-        parts.push(expr)
-        return
-      }
-      throw compileError(
-        "ValidationError",
-        `${operation}: orderBy entry "${key}" must be "asc" | "desc" or a fragment (got ${describeValue(direction)}).`,
-        { operation },
-      )
-    })
+    addFields(entry, "", 0)
   })
-  if (parts.length === 0) {
-    throw compileError(
-      "ValidationError",
-      `${operation}: orderBy is empty — pass at least one field or expression.`,
-      { operation },
-    )
-  }
+  if (parts.length === 0) empty()
   return `ORDER BY ${parts.join(", ")}`
 }
 

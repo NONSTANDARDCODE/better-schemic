@@ -150,7 +150,7 @@ describe("include — links", () => {
           },
         }),
       ),
-    ).toBe("ClauseNotSupported")
+    ).toBeUndefined() // select + include now compose (FETCH + decode-time projection)
     expect(
       codeOf(() =>
         compile({
@@ -902,7 +902,7 @@ describe("link include — guards", () => {
           },
         }),
       ),
-    ).toBe("ClauseNotSupported")
+    ).toBeUndefined() // nested projections are now decoded from the FETCHed record
     // A false nested entry skipps it; the true one still fetches.
     expect(
       compile({

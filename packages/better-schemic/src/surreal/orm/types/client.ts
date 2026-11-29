@@ -4,6 +4,7 @@
  * every member here is a type-level view over {@link ClientRuntime} (the untyped implementation).
  */
 
+import type { AiProvider } from "../ai/types"
 import type { ClientRuntime } from "../client"
 import type { ModelDelegate } from "../delegate"
 import type { Queryable } from "../execute"
@@ -23,6 +24,8 @@ import type { TransactionClient, TransactionDefaults, TransactionOptions } from 
 
 /** Options accepted by `orm(...)` — grows per milestone (plugins/hooks/raw/...). */
 export type OrmOptions = {
+  /** AI provider injected into `orm.ai.query` (the ORM owns every guard around it). */
+  readonly ai?: { readonly provider?: AiProvider }
   /**
    * Cache clients per connection in the factory returned by {@link createOrmClientFactory}.
    * Default `"none"` (each call builds a fresh client). `"weak"` keeps a WeakMap keyed by the
@@ -99,6 +102,7 @@ export type Client<
   | "info"
   | "rollback"
   | "transaction"
+  | "withSignal"
 > & {
   readonly [K in ModelKeys<S>]: ModelDelegate<
     EntriesOf<S>[K] extends AnyTableDef ? EntriesOf<S>[K] : AnyTableDef,
@@ -177,6 +181,8 @@ export type Client<
       fn: (tx: TransactionClient<S, P>) => Promise<T> | T,
       options?: TransactionOptions,
     ): Promise<T>
+    /** A clone that stops waiting for every operation when `signal` aborts. */
+    withSignal(signal: AbortSignal): Client<S, C, P>
   }
 
 /**
@@ -192,5 +198,15 @@ export type OrmSurface<
   P extends PluginList = readonly [],
 > = Pick<
   Client<S, C, P>,
-  "$query" | "$raw" | "$sdk" | "$unsafe" | "repository" | "tables" | "transaction" | ModelKeys<S>
+  | "$query"
+  | "$raw"
+  | "$sdk"
+  | "$unsafe"
+  | "ai"
+  | "batch"
+  | "repository"
+  | "tables"
+  | "transaction"
+  | "withSignal"
+  | ModelKeys<S>
 >

@@ -817,12 +817,53 @@ await Bun.build({
 });
 ```
 
+## ORM API highlights (typed callbacks, prepared reads, hybrid search)
+
+```ts
+import { defineSearch, orm, param } from "better-schemic/orm";
+import { defineFn, s, table } from "better-schemic";
+
+const client = orm(conn, { schema: { users: User } });
+
+// Callbacks run at COMPILE time and emit the same SQL as the object form.
+const adults = await client.users.findMany({
+  where: (u) => u.age.gte(18),
+  select: (u) => ({ id: u.id, name: u.name }),
+  orderBy: (u) => u.age.desc(),
+});
+
+// Compile once, replay with fresh named values.
+const byName = client.users
+  .findMany({ where: { name: param<string>("name") } })
+  .prepare("users.by-name");
+await byName.execute({ name: "Ada" });
+
+// Several operations, ONE atomic round-trip, typed tuple result.
+const [rows, total] = await client.batch(
+  client.users.findMany({ limit: 10 }),
+  client.users.count({ where: { active: true } }),
+);
+
+// BM25 + ANN + a custom scorer, fused with SurrealDB's search::rrf.
+const jw = defineFn("jw", { a: s.string(), b: s.string() }, s.string());
+const searchUsers = defineSearch(User, {
+  select: ["id", "name"],
+  sources: {
+    bm25: { kind: "bm25", field: "name" },
+    ann: { kind: "ann", field: "embedding", k: 5 },
+    fuzzy: { kind: "fuzzy", field: "name", fn: "jw" },
+  },
+  fuse: { method: "rrf", k: 60 },
+});
+const hits = await searchUsers(client, { query: "Ada", embedding: [0.1, 0.2, 0.3] });
+```
+
 ## Docs
 
 Full guides, concepts, and reference live at
 [docs](https://github.com/NONSTANDARDCODE/better-schemic). Feature maps:
 [docs/COVERAGE.md](docs/COVERAGE.md) (schema/DDL) and
-[docs/ORM-COVERAGE.md](docs/ORM-COVERAGE.md) (runtime ORM surface); the live-verified SurrealQL the
+[docs/ORM-COVERAGE.md](docs/ORM-COVERAGE.md) (runtime ORM surface), [docs/AI-API.md](docs/AI-API.md) (AI context, guarded queries and tools); the live-verified SurrealQL the
 ORM emits is [docs/orm-syntax-map.md](docs/orm-syntax-map.md), and the milestone plan is
 [ROADMAP.md](../../ROADMAP.md). This package is part of the
 [Better-schemic](https://github.com/NONSTANDARDCODE/better-schemic) toolkit.

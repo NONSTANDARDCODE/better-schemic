@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/consistent-type-definitions, @typescript-eslint/no-restricted-types, typescript/TS2526, write-good-comments/write-good-comments -- Result wrappers are the public API; the generic self type keeps fluent modifiers on the full result shape. */
 /**
  * The result wrappers every delegate operation returns — the honest shapes from the prototype:
  *
@@ -13,6 +14,7 @@ import type { QueryResponse } from "surrealdb"
 import { normalizeError, OrmError, type OrmErrorOptions } from "./errors"
 import { stringCoerce, stringifyJson, stringifyOpaque } from "./text"
 import type { LogStatement } from "./types/logger"
+import type { RetryOptions } from "./types/transaction"
 
 /** Computed key for the awaitable thenable — keeps the public API, avoids thenable false-positives. */
 export const awaitMethod = ["then"].join("") as "then"
@@ -164,6 +166,114 @@ export type SqlPreview = {
 export function attachSql<T>(result: T, toSQL: () => SqlPreview): T & { toSQL(): SqlPreview } {
   const target = result as unknown as Record<string, unknown>
   return Object.assign(target, { toSQL }) as unknown as T & { toSQL(): SqlPreview }
+}
+
+/**
+ * Client-side row helpers for array results: `.val()` (first row) and `.at(index)` (negative
+ * indexes included). They do NOT change the SQL — unlike `only: true`, which emits `FROM ONLY`.
+ */
+export type RowHelpers<T> = T extends readonly (infer R)[]
+  ? {
+      /** The row at `index` (negative indexes count from the end), or `undefined`. */
+      at(index: number): Promise<R | undefined>
+      /** The first row, or `undefined` when the array is empty. */
+      val(): Promise<R | undefined>
+    }
+  : unknown
+
+/** Attach {@link RowHelpers} to a lazy array read, in place (zero cost until called). */
+export function attachRowHelpers<T>(result: Promise<T>): Promise<T> & RowHelpers<T> {
+  const rows = (): Promise<readonly unknown[]> =>
+    result.then((value) => (Array.isArray(value) ? value : []))
+  return Object.assign(result, {
+    at: (index: number): Promise<unknown> => rows().then((value) => value.at(index)),
+    val: (): Promise<unknown> => rows().then((value) => value[0]),
+  }) as unknown as Promise<T> & RowHelpers<T>
+}
+
+/** A reusable, typed prepared read. */
+export type PreparedStatement<Row> = {
+  /** Execute with a fresh set of `$param` values. */
+  execute(values: Record<string, unknown>): Promise<Row>
+  readonly name?: string
+  /** The compiled script (named params still appear as `$name` references). */
+  toSQL(): SqlPreview
+}
+
+/** Internal seam: a lazy operation hands its compiled statements + decoder to `client.batch()`. */
+export const batchPlanKey = Symbol.for("better-schemic.batchPlan")
+
+/** What `client.batch()` needs to replay one delegate operation inside a single round-trip. */
+export type BatchPlan = {
+  readonly decode: (rows: readonly unknown[]) => unknown
+  readonly operation: string
+  readonly statements: readonly { readonly sql: string; readonly vars?: Record<string, unknown> }[]
+  readonly table: string
+}
+
+/** A delegate result that can take part in `client.batch(...)`. */
+export type Batchable<T> = Promise<T> & {
+  readonly [batchPlanKey]?: BatchPlan
+}
+
+/** Attach a batch plan in place — the public result stays a normal thenable. */
+export function attachBatchPlan<T extends object>(
+  result: T,
+  plan: BatchPlan,
+): T & { readonly [batchPlanKey]: BatchPlan } {
+  return Object.assign(result, { [batchPlanKey]: plan })
+}
+
+/** Mutable per-call execution controls — the lazy result's modifiers write into this object. */
+export type ExecutionControlsState = {
+  requestTimeout?: number
+  retry?: RetryOptions
+  signal?: AbortSignal
+}
+
+/** Chainable client-side controls on every read result. */
+export interface ExecutionControlsResult {
+  /** Client-side deadline in milliseconds (not SurrealQL `TIMEOUT`). */
+  requestTimeout(milliseconds: number): this
+  /** Replay a retryable failure — safe for a single statement or a transaction. */
+  retry(options?: RetryOptions): this
+  /** Abandon the wait when `signal` aborts (the server keeps running). */
+  signal(signal: AbortSignal): this
+}
+
+/** The `.prepare()` modifier every read result carries. */
+export type PreparedResult<Row = unknown> = {
+  /** Compile once (hooks/transforms included); replay with fresh `$param` values. */
+  prepare(name?: string): PreparedStatement<Row>
+}
+
+/** Attach `.prepare()` in place. */
+export function attachPrepare<T extends object, Row>(
+  result: T,
+  prepare: PreparedResult<Row>["prepare"],
+): T & PreparedResult<Row> {
+  return Object.assign(result, { prepare })
+}
+
+/** Attach `.signal()`/`.requestTimeout()`/`.retry()` in place — zero cost until called. */
+export function attachExecutionControls<T extends object>(
+  result: T,
+  state: ExecutionControlsState,
+): T & ExecutionControlsResult {
+  return Object.assign(result, {
+    requestTimeout: (milliseconds: number): unknown => {
+      state.requestTimeout = milliseconds
+      return result
+    },
+    retry: (options: RetryOptions = {}): unknown => {
+      state.retry = options
+      return result
+    },
+    signal: (signal: AbortSignal): unknown => {
+      state.signal = signal
+      return result
+    },
+  }) as unknown as T & ExecutionControlsResult
 }
 
 /** The envelope of a batch operation. `count` = affected records; `data` when RETURN yields rows. */

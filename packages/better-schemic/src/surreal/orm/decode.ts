@@ -142,7 +142,11 @@ function decodeLinkEntry(raw: unknown, spec: LinkFetchSpec, index: SchemaIndex):
     nestedKeys.length === 0
       ? (meta.def.object as unknown as z.ZodType)
       : passthroughSchema(meta, nestedKeys)
-  const decoded = decodeSchema(schema, raw, meta.name)
+  // A projected fetch decodes through the SAME projection compiler as a normal read; a plain fetch
+  // keeps the whole (possibly passthrough-extended) row.
+  const decoded = spec.projection
+    ? decodeBase(raw, meta, spec.projection)
+    : decodeSchema(schema, raw, meta.name)
   if (!isRecord(decoded)) return decoded
 
   spec.nested.forEach((nested) => {

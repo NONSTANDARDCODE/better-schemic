@@ -122,6 +122,10 @@ export type Operand<T> = BoundQuery | FieldRefBase<T> | ParamDef<T> | ParamRef<T
 
 /** The operators every column carries (comparisons, set membership, NONE checks). */
 export type FieldRefOps<T> = {
+  /** `ORDER BY col ASC` — a bare fragment for a callback's `orderBy`. */
+  asc(): BoundQuery
+  /** `ORDER BY col DESC` — a bare fragment for a callback's `orderBy`. */
+  desc(): BoundQuery
   eq(v: Operand<T>): Expr
   gt(v: Operand<T>): Expr
   gte(v: Operand<T>): Expr
@@ -447,10 +451,16 @@ export function mkRef(state: RefState): FieldRef<unknown> {
     (fn: "string::ends_with" | "string::starts_with") =>
     (value: unknown): Expr =>
       mkExpr({ fn, kind: "strfn", lhs: state, value })
+  const order = (direction: "ASC" | "DESC"): BoundQuery => {
+    const ctx: Ctx = { vars: {} }
+    return new BoundQuery(`${renderRef(state, ctx)} ${direction}`, ctx.vars)
+  }
   const impl: Record<string | symbol, unknown> = {
+    asc: () => order("ASC"),
     contains: cmp("CONTAINS"),
     containsAll: cmp("CONTAINSALL"),
     containsAny: cmp("CONTAINSANY"),
+    desc: () => order("DESC"),
     endsWith: strfn("string::ends_with"),
     eq: cmp("="),
     gt: cmp(">"),

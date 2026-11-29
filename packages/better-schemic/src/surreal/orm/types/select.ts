@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments, @typescript-eslint/no-unused-vars -- Comments record the schema and SurrealSQL contracts where a rewrite would lose meaning. */
 /**
  * The type-level read surface: the `select`/`orderBy`/clause args and the result they produce.
  *
@@ -14,14 +15,25 @@
  * // rows: { id: RecordId; name: string; upper: string }[]
  * ```
  */
+import type { BoundQuery } from "surrealdb"
+
 import type { Surql } from "../../frag"
 import type { App, TableDef } from "../../pure"
-import type { ExplainResult, SqlPreview, ThrowingResult } from "../results"
+import type { FieldRef } from "../../surql/predicate"
+import type {
+  ExecutionControlsResult,
+  ExplainResult,
+  PreparedResult,
+  RowHelpers,
+  SqlPreview,
+  ThrowingResult,
+} from "../results"
 
 import type { CallContext } from "./context"
 import type { IncludeArg, WithIncludes } from "./include"
 import type { AnyTableDef, ElementOf, SchemaInput } from "./schema"
-import type { MaxDepth, WhereInput } from "./where"
+import type { RetryOptions } from "./transaction"
+import type { MaxDepth, RowRefs, WhereInput } from "./where"
 
 /** Any fragment usable as a projection expression. */
 export type SelectExpr = Surql
@@ -83,7 +95,8 @@ export type ShapeSelect<T> =
       }
 
 /** The value a `select` entry accepts. */
-export type SelectEntry<T = unknown> = SelectExpr | ShapeSelect<T> | string | true | undefined
+export type SelectEntry<T = unknown> =
+  FieldRef<T> | SelectExpr | ShapeSelect<T> | string | true | undefined
 
 /**
  * A projection object — ONE object type so known fields, dotted/bracketed paths, aliases and
@@ -98,16 +111,37 @@ export type SelectObject<TD extends AnyTableDef> = {
   }
 
 /** The `select` argument: an array of field names or a projection object. */
-export type SelectArg<TD extends AnyTableDef> =
-  readonly (keyof App<TD> & string)[] | SelectObject<TD>
+/** Callback form of `select` — returns refs/expressions, invoked once at compile time. */
+export type SelectCallback<TD extends AnyTableDef> = (
+  row: RowRefs<App<TD>>,
+) => readonly (keyof App<TD> & string)[] | SelectExpr | SelectObject<TD>
 
-/** `orderBy` entries: `{ field: 'asc' | 'desc' }`, an alias, or a fragment. */
-export type OrderByArg<TD extends AnyTableDef> = readonly (
+export type SelectArg<TD extends AnyTableDef> =
+  readonly (keyof App<TD> & string)[] | SelectCallback<TD> | SelectObject<TD>
+
+/** A nested direction map: `{ name: { last: "asc" } }` → `name.last ASC`. */
+export type OrderByDirection =
+  "asc" | "desc" | SelectExpr | { readonly [key: string]: OrderByDirection }
+
+/** One `orderBy` entry: `{ field: 'asc' | 'desc' }`, a nested path map, an alias, or a fragment. */
+export type OrderByEntry<TD extends AnyTableDef> =
+  | BoundQuery
   | SelectExpr
   | ({
-      [K in keyof App<TD>]?: "asc" | "desc" | SelectExpr
-    } & Record<string, "asc" | "desc" | SelectExpr>)
-)[]
+      [K in keyof App<TD>]?: OrderByDirection
+    } & Record<string, OrderByDirection>)
+
+/** The array form of `orderBy` — also the form `cursor` requires for its tiebreaker logic. */
+export type OrderByArg<TD extends AnyTableDef> = readonly OrderByEntry<TD>[]
+
+/** Callback form of `orderBy` — `u => ({ age: "desc" })` or `u => u.age.desc()`. */
+export type OrderByCallback<TD extends AnyTableDef> = (
+  row: RowRefs<App<TD>>,
+) => OrderByArg<TD> | OrderByEntry<TD> | SelectExpr
+
+/** `orderBy` accepts a map, an array or a callback; all lower to the same `ORDER BY`. */
+export type OrderByInput<TD extends AnyTableDef> =
+  OrderByArg<TD> | OrderByCallback<TD> | OrderByEntry<TD>
 
 /** `with: { index }` / `with: { noIndex: true }`. */
 export type WithArg = {
@@ -141,9 +175,15 @@ export type ReadArgs<TD extends AnyTableDef, S = SchemaInput> = {
   meta?: Record<string, unknown>
   omit?: readonly (keyof App<TD> & string)[]
   only?: boolean
-  orderBy?: OrderByArg<TD>
+  orderBy?: OrderByInput<TD>
   range?: RangeArg
+  /** Client-side deadline (ms); not the SurrealQL `TIMEOUT` clause. */
+  requestTimeout?: number
+  /** Replay a retryable failure (single statement or transaction only). */
+  retry?: RetryOptions
   select?: SelectArg<TD>
+  /** Abandon the wait when this signal aborts. */
+  signal?: AbortSignal
   split?: keyof App<TD> & string
   start?: number
   /** Number = milliseconds; string = a SurrealQL duration (`'10s'`, `'500ms'`). */
@@ -180,10 +220,14 @@ export type CountArgs<TD extends AnyTableDef, S = SchemaInput> = {
  * A read result: a lazy thenable with `.explain()` and `.toSQL()`, or the plan itself with
  * `explain: true` (which also carries `.toSQL()`).
  */
-export type ReadResult<T, A> = Previewable<Explainable<Promise<T>, A>>
+export type ReadResult<T, A> = Previewable<Explainable<Promise<T>, A>> &
+  ExecutionControlsResult &
+  (A extends { explain: true } ? unknown : RowHelpers<T> & PreparedResult<T>)
 
 /** A throwing read result (may miss) with the same `.explain()`/`.toSQL()` augmentations. */
-export type ThrowingReadResult<T, A> = Previewable<Explainable<ThrowingResult<T>, A>>
+export type ThrowingReadResult<T, A> = Previewable<Explainable<ThrowingResult<T>, A>> &
+  ExecutionControlsResult &
+  (A extends { explain: true } ? unknown : RowHelpers<T> & PreparedResult<T>)
 
 /** The `.explain()` dispatch shared by every read result. */
 type Explainable<Base, A> = A extends { explain: true }
@@ -196,10 +240,32 @@ type Previewable<Base> = Base & { toSQL(): SqlPreview }
 /**
  * `findUnique` args — a `where` requirs it and must target the `id` or a single-field UNIQUE
  * index. Which fields are unique is runtime schema metadata (`TableDef.config.indexes`), so the
- * type can  require the `where`; the runtime rejects other fields with `UniqueTargetRequired`.
+ * type ALSO pins the target: `where` must contain `id` or a single-field UNIQUE index (a typo is
+ * now a compile error); the runtime keeps `UniqueTargetRequired` as the backstop for dynamic
+ * delegates and schemaless tables.
  */
+type KnownFields<TD extends AnyTableDef> = keyof App<TD> & string
+
+/**
+ * Composite unique index: the type cannot see WHICH pairs are unique (that metadata lives in the
+ * table config, not its generics), but it can require at least two KNOWN fields — so a single
+ * non-unique field like `{ age: 30 }` is still rejected at compile time.
+ */
+type MultiFieldTarget<TD extends AnyTableDef, S = SchemaInput> = {
+  [K1 in KnownFields<TD>]: {
+    [K2 in Exclude<KnownFields<TD>, K1>]: WhereInput<TD, S> & Readonly<Record<K1 | K2, unknown>>
+  }[Exclude<KnownFields<TD>, K1>]
+}[KnownFields<TD>]
+
+export type UniqueTargetWhere<TD extends AnyTableDef, S = SchemaInput> =
+  | MultiFieldTarget<TD, S>
+  | (WhereInput<TD, S> &
+      {
+        [K in UniqueTiebreaker<TD>]: Readonly<Record<K, unknown>>
+      }[UniqueTiebreaker<TD>])
+
 export type FindUniqueArgs<TD extends AnyTableDef, S = SchemaInput> = {
-  where: WhereInput<TD, S>
+  where: UniqueTargetWhere<TD, S>
 } & Omit<
   ReadArgs<TD, S>,
   "groupAll" | "groupBy" | "limit" | "only" | "orderBy" | "range" | "split" | "start"
@@ -302,10 +368,10 @@ export type ResultOf<TD extends AnyTableDef, A, S = SchemaInput> = ApplySplit<
     TD,
     A extends { value: true }
       ? A extends { select: infer Sel }
-        ? SingleValue<SelectedShape<TD, Sel>>
+        ? SingleValue<SelectedOf<TD, Sel>>
         : unknown
       : A extends { select: infer Sel }
-        ? SelectedShape<TD, Sel>
+        ? SelectedOf<TD, Sel>
         : A extends { omit: infer O }
           ? Simplify<Omit<App<TD>, O extends readonly (infer K extends PropertyKey)[] ? K : never>>
           : App<TD>,
@@ -317,6 +383,20 @@ export type ResultOf<TD extends AnyTableDef, A, S = SchemaInput> = ApplySplit<
 
 /** The value of a single-entry projection (`value: true`). */
 type SingleValue<S> = S extends Record<string, infer V> ? V : unknown
+
+/** Infer a callback projection's shape from the refs/expressions it returns. */
+export type CallbackShape<R> = Simplify<{
+  [K in keyof R]: R[K] extends FieldRef<infer T>
+    ? T
+    : R[K] extends BoundQuery | Surql
+      ? unknown
+      : R[K]
+}>
+
+/** The selected shape of a `select` arg — object, array, or callback. */
+export type SelectedOf<TD extends AnyTableDef, Sel> = Sel extends (...args: never[]) => infer R
+  ? CallbackShape<R>
+  : SelectedShape<TD, Sel>
 
 /** What `findMany` resolves to (`` unwraps the single object). */
 export type FindManyResult<TD extends AnyTableDef, A, S = SchemaInput> = ReadResult<
@@ -421,7 +501,7 @@ export type CursorOrderEntry<F extends string = string> = Partial<Record<F, "asc
  */
 export type CursorOrderBy<TD extends AnyTableDef, S = SchemaInput> =
   | readonly [
-      order: ReadArgs<TD, S>["orderBy"] extends infer O ? CursorOrderEntries<O> : never,
+      order: CursorOrderEntries<OrderByArg<TD>>,
       tiebreaker: CursorOrderEntry<UniqueTiebreaker<TD>>,
     ]
   | readonly [tiebreaker: CursorOrderEntry<UniqueTiebreaker<TD>>]
@@ -458,14 +538,17 @@ type ArrayFieldNames<A> = {
 export type AggField<TD extends AnyTableDef> = `${string}.${string}` | (keyof App<TD> & string)
 
 /** The value an aggregator operand. */
-type AggValue<TD extends AnyTableDef, F> = F extends keyof App<TD>
-  ? App<TD>[F]
-  : F extends string
-    ? // With `split`, an operand names a field of the split ELEMENT (`lines[*].label`): the
-      // bracketed segment indexes the array, so the value is the element's field — resolvable
-      // from this table's own app shape, and `unknown` when the element is a bare record link.
-      SplitElementValue<App<TD>, F>
-    : unknown
+type AggValue<TD extends AnyTableDef, F> =
+  F extends Surql<[infer T]>
+    ? T
+    : F extends keyof App<TD>
+      ? App<TD>[F]
+      : F extends string
+        ? // With `split`, an operand names a field of the split ELEMENT (`lines[*].label`): the
+          // bracketed segment indexes the array, so the value is the element's field — resolvable
+          // from this table's own app shape, and `unknown` when the element is a bare record link.
+          SplitElementValue<App<TD>, F>
+        : unknown
 
 /** The value of a split operand path (`lines[*].label`) against the table's app shape. */
 type SplitElementValue<A, F extends string> = F extends `${infer Head}[*].${infer Rest}`
@@ -478,17 +561,20 @@ type SplitElementValue<A, F extends string> = F extends `${infer Head}[*].${infe
     : unknown
   : PathValue<A, F>
 
-/** One aggregator object (`{ sum: 'age' }`, `{ collect: 'email' }`). */
+/** A field path OR a server-side expression (a `surql` fragment) as an aggregator operand. */
+export type AggOperand<TD extends AnyTableDef> = AggField<TD> | SelectExpr
+
+/** One aggregator object (`{ sum: 'age' }`, `{ sum: surql`qty * price` }`). */
 export type Aggregator<TD extends AnyTableDef> = {
-  avg?: AggField<TD>
-  collect?: AggField<TD>
-  distinct?: AggField<TD>
-  max?: AggField<TD>
-  median?: AggField<TD>
-  min?: AggField<TD>
-  stddev?: AggField<TD>
-  sum?: AggField<TD>
-  variance?: AggField<TD>
+  avg?: AggOperand<TD>
+  collect?: AggOperand<TD>
+  distinct?: AggOperand<TD>
+  max?: AggOperand<TD>
+  median?: AggOperand<TD>
+  min?: AggOperand<TD>
+  stddev?: AggOperand<TD>
+  sum?: AggOperand<TD>
+  variance?: AggOperand<TD>
 }
 
 /** An combine select entry: `_count: true`, a path alias, an aggregator, or a fragment. */
@@ -498,7 +584,10 @@ export type AggregateEntry<TD extends AnyTableDef> =
 /** The combine `select` — keyed by output name. */
 export type AggregateSelect<TD extends AnyTableDef> = Record<string, AggregateEntry<TD> | undefined>
 
-/** The clauses `combine` accepts (`having` does not exist in SurrealQL — runtime rejects it). */
+/** A predicate over the grouped/aliased rows (lowered to a wrapper SELECT). */
+export type HavingArg = Readonly<Record<string, unknown>> | SelectExpr
+
+/** The clauses `aggregate` accepts. */
 export type AggregateArgs<TD extends AnyTableDef, S = SchemaInput> = {
   /** Per-call namespace/database override. */
   context?: CallContext
@@ -506,19 +595,23 @@ export type AggregateArgs<TD extends AnyTableDef, S = SchemaInput> = {
   explain?: boolean
   groupAll?: boolean
   groupBy?: readonly GroupByKey<TD>[]
+  /** Filter over the grouped/aliased rows — lowered to a wrapper SELECT (no native HAVING). */
+  having?: HavingArg
   limit?: number
   /** Hook/plugin metadata (consumed in M6). */
   meta?: Record<string, unknown>
-  orderBy?: OrderByArg<TD>
+  orderBy?: OrderByInput<TD>
   select: AggregateSelect<TD>
   /**
    * UNWIND the rows by this array/set field before grouping (UNWIND + GROUP). SurrealDB evaluates
    * `SPLIT` before `GROUP`, so the split runs in an inner subquery and the grouping happens over its
    * rows; an aggregator operand then names a field of the split **ELEMENT**
-   * (`{ sum: "lines[*].quantity" }`). `where` filters the PARENT rows — filtering ELEMENTS is a
-   * `surql` recipe (`array::flatten`), because `SPLIT <expr>` evaluats it per element.
+   * (`{ sum: "lines[*].quantity" }`). `where` filters the PARENT rows; `splitWhere` filters
+   * the ELEMENTS after the split and before the grouping.
    */
   split?: SplitPath<TD>
+  /** Filter over the split ELEMENT rows (e.g. `{ quantity: { gt: 1 } }`). */
+  splitWhere?: Readonly<Record<string, unknown>> | SelectExpr
   start?: number
   /** Number = milliseconds; string = a SurrealQL duration (`'10s'`, `'500ms'`). */
   timeout?: number | string

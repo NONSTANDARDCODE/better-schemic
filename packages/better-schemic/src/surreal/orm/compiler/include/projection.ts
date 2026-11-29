@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- The comment records why the order idiom must stay in the projection. */
 /**
  * The include projection compiler — ONE walker for every `select` shape the include surface accepts
  * (link projections, wildcard target projections) plus the correlated-subquery assembler and the
@@ -317,6 +318,9 @@ export function subquery(args: {
   return paren(parts.join(" "))
 }
 
+/** Guard against accidentally recursive nested `orderBy` maps inside includes. */
+const MAX_INCLUDE_ORDER_DEPTH = 8
+
 /** `ORDER BY …` inside an include subquery — the order idiom must be in the projection. */
 export function compileIncludeOrderBy(
   orderBy: unknown,
@@ -336,6 +340,42 @@ export function compileIncludeOrderBy(
     projected.add(field.source.join("."))
   })
   const parts: string[] = []
+  const addFields = (fields: Record<string, unknown>, prefix: string, depth: number): void => {
+    if (depth > MAX_INCLUDE_ORDER_DEPTH) {
+      throw compileError(
+        "ValidationError",
+        `${ctx.operation}: include."${key}.orderBy" is nested too deep.`,
+        { field: key, operation: ctx.operation },
+      )
+    }
+    Object.entries(fields).forEach(([field, dir]) => {
+      if (dir === undefined) return
+      const path = prefix ? `${prefix}.${field}` : field
+
+      if (isPlainObject(dir)) {
+        if (Object.keys(dir).length > 0) addFields(dir, path, depth + 1)
+        return
+      }
+      if (
+        typeof dir !== "string" ||
+        (dir.toUpperCase() !== "ASC" && dir.toUpperCase() !== "DESC")
+      ) {
+        throw compileError(
+          "ValidationError",
+          `${ctx.operation}: include."${key}.orderBy.${path}" must be "asc" or "desc" (got ${describeValue(dir)}).`,
+          { field: key, operation: ctx.operation },
+        )
+      }
+      if (!star && !projected.has(path)) {
+        throw compileError(
+          "ValidationError",
+          `${ctx.operation}: include."${key}.orderBy" field "${path}" is not in the ${scope} projection — SurrealDB requires the order idiom in the selection (project "*" or add the field to "select").`,
+          { field, operation: ctx.operation },
+        )
+      }
+      parts.push(`${renderPath(path)} ${dir.toUpperCase()}`)
+    })
+  }
 
   entries.forEach((entry) => {
     if (entry === undefined) return
@@ -351,29 +391,7 @@ export function compileIncludeOrderBy(
         { field: key, operation: ctx.operation },
       )
     }
-
-    Object.entries(entry).forEach(([field, dir]) => {
-      if (dir === undefined) return
-
-      if (
-        typeof dir !== "string" ||
-        (dir.toUpperCase() !== "ASC" && dir.toUpperCase() !== "DESC")
-      ) {
-        throw compileError(
-          "ValidationError",
-          `${ctx.operation}: include."${key}.orderBy.${field}" must be "asc" or "desc" (got ${describeValue(dir)}).`,
-          { field: key, operation: ctx.operation },
-        )
-      }
-      if (!star && !projected.has(field)) {
-        throw compileError(
-          "ValidationError",
-          `${ctx.operation}: include."${key}.orderBy" field "${field}" is not in the ${scope} projection — SurrealDB requires the order idiom in the selection (project "*" or add the field to "select").`,
-          { field, operation: ctx.operation },
-        )
-      }
-      parts.push(`${renderPath(field)} ${dir.toUpperCase()}`)
-    })
+    addFields(entry, "", 0)
   })
   if (parts.length === 0) return undefined
 

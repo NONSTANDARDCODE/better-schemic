@@ -4,7 +4,7 @@ An exhaustive, honest map of the **runtime ORM surface** — the `/orm` client (
 `createOrm`, one delegate per schema entry). This is deliberately **separate** from:
 
 - [`COVERAGE.md`](./COVERAGE.md) — the **schema/DDL** surface (what a migration defines; kind registry).
-- [`orm-syntax-map.md`](./orm-syntax-map.md) — the **server-verified SurrealQL** ground truth (89 probes).
+- [`orm-syntax-map.md`](./orm-syntax-map.md) — the **server-verified SurrealQL** ground truth.
 
 The ORM emits **runtime SurrealQL** (SELECT/CREATE/UPDATE/…), not DDL, so it gets its own matrix.
 
@@ -413,10 +413,10 @@ None changes the emitted SurrealQL; the goal is to remove workarounds from the c
 
 | Area                                                                                                                                    | Status                                                                       |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Reads (`find*`, projection, where, order/limit/range, groups, paginate, cursor)                                                         | `[x]` — `parallel`/fuzzy/having intentionally `[ ]`                          |
+| Reads (`find*`, projection, where, order/limit/range, groups, paginate, cursor)                                                         | `[x]` — `parallel`/fuzzy intentionally `[ ]`; `having` lowers to a wrapper SELECT                          |
 | Writes (`create`/`insert`/`update`/`upsert`/`delete`/`each`/`relate` + modes + returns)                                                 | `[x]` — per-op `return` caps documented                                      |
 | Write projections (`select`/`omit` on the returned rows) + `{increment/decrement}` adjustments                                          | `[x]` — server `RETURN <proj>`; client fallback for BEFORE/delete/delta/omit |
-| Relations/graph (links, edges, `_count`, relational where, recursion)                                                                   | `[x]` — nested projected include `[~]`                                       |
+| Relations/graph (links, edges, `_count`, relational where, recursion)                                                                   | `[x]` — nested projected include composes `select` + `include`                                       |
 | Raw/admin/auth/api/fn/session                                                                                                           | `[x]` — `$unsafe` gated                                                      |
 | Context/multi-connection (`$withContext`, `meta`, `forkSession`, `extends`)                                                             | `[x]`                                                                        |
 | Hooks/plugins (families, `definePlugin`, `rules`/`zod`/`timestamps`/`soft-delete`/`tenant`/`policy`)                                   | `[x]`                                                                        |
@@ -430,3 +430,40 @@ None changes the emitted SurrealQL; the goal is to remove workarounds from the c
 > facts the compiler emits (statement shapes, operator semantics, divergences) →
 > [`orm-syntax-map.md`](./orm-syntax-map.md). This matrix cites features and their proving tests, not
 > golden SurrealQL.
+
+---
+
+## 15. M21 — API improvements from the comparative review
+
+All rows are proven by `test/surreal/unit/orm-api-proposals.test.ts` and
+`test/surreal/types/orm-api-proposals.assert.ts`.
+
+| Feature                                                                                                                            | Status | Surface / test                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| `param(name)` + `findMany(...).prepare(name?)` + `.execute(values)` — named `$param` replay, one compile                              | `[x]`  | Prepared reads; same binds merged into the compiled script                                |
+| Typed callbacks in `where` / `select` / `orderBy` — invoked at compile time, SAME SQL as the object form                             | `[x]`  | `FieldRef`/`fragOf` adapter in `compiler/select.ts`; `.asc()`/`.desc()` refs               |
+| `graph()` inside a `select` callback — traversal compiled into a subquery expression                                                 | `[x]`  | `graphFragment` reuses `compileGraph` and the query's bind map                            |
+| `client.batch(...ops)` — typed tuple, ONE `BEGIN/COMMIT` round-trip; fails inside a transaction                                       | `[x]`  | `OrmSurface` + `sc generate:orm` fixed members                                            |
+| `.signal()` / `.requestTimeout()` / `.retry()` on reads; `client.withSignal()`                                                       | `[x]`  | SDK query modifiers; ORM-level replay for retryable failures (SDK `.retry()` skips `responses()`) |
+| `delegate.validate.safeParse` / `.parse` (`create`/`update`/`row`) + `OrmError.issues` with ALL issues                                 | `[x]`  | `validate.ts`; `validated: false` opts out of plugin validation                           |
+| `defineFn(name, args, returns)` + `client.fn.call(def, namedArgs)`; `defineApi(path, spec)` + `client.api(def).verb(...)`              | `[x]`  | Typed descriptors; runtime accepts both string names and descriptors                      |
+| Hybrid search `delegate.search()` / `defineSearch()` — BM25 + ANN + custom `fn::*` fused with `search::rrf`/`search::linear`          | `[x]`  | `orm/search.ts`; SQL validated on SurrealDB 4.0.1; `fn.catalog` gains 3 builtins           |
+| `aggregate` operand as `surql` fragment (including `split` → inner subquery)                                                         | `[x]`  | `AggOperand<TD>`; `_split_expr_<key>` alias                                                |
+| `having` (outer wrapper SELECT), `splitWhere` (element filter after `SPLIT`)                                                         | `[x]`  | SurrealQL has no native HAVING                                                            |
+| `upsertDeltaMany`, `upsert({ mode: "patch" })` on a strict unique target                                                              | `[x]`  | One atomic round-trip; patch requires an existing target                                  |
+| Nested `include: { link: { select, include } }` at depth > 1                                                                         | `[x]`  | FETCH path + decode-time projection (no second statement)                                 |
+| `orderBy` object map / nested path map, `.val()` / `.at()` on read results, `findUnique` unique target pinned in the type             | `[x]`  | Compile guard keeps `UniqueTargetRequired` as runtime backstop                            |
+| `.$regex(re, { message })` — custom Zod issue message, DDL unchanged                                                                 | `[x]`  | Backward-compatible overload                                                              |
+
+---
+
+## 16. M22 — AI API
+
+| Feature | Status | Surface / test |
+| --- | --- | --- |
+| `.describe()` unifies Zod/JSON Schema + DDL `COMMENT` + descriptor + prompt | `[x]` | `orm-ai.test.ts` (emitTable/emitField, describeSchema, wrapper survival) |
+| `ai.context()` — allowlist, glossary, `lineage()`-checked metrics, grounding, examples, version | `[x]` | `orm-ai.test.ts` (prefix stability, question last, version invalidation) |
+| `ai.policy()` — frozen, declarative guards | `[x]` | `orm-ai.test.ts` + `orm-api-hardening.test.ts` |
+| `orm.ai.query()` — generate → static guard → EXPLAIN → LIMIT/TIMEOUT injection → execute | `[x]` | `orm-ai.test.ts` (hostile prompt, telemetry, retries, opt-in query) |
+| `ai.tool()` / `ai.registry()` / `ai.contextTools()` — schemic-derived tools | `[x]` | `orm-ai.test.ts` (schema, validation, idempotency, undo, projections) |
+| AOT facade includes `ai`, `batch`, `withSignal` | `[x]` | `orm-api-hardening.test.ts` (`renderOrmSurface`) |

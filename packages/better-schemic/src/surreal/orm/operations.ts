@@ -40,6 +40,7 @@ export const OPERATION_FAMILY = {
   patch: "update",
   relate: "relate",
   relateMany: "relate",
+  search: "query",
   unrelate: "relate",
   unrelateMany: "relate",
   update: "update",
@@ -47,6 +48,7 @@ export const OPERATION_FAMILY = {
   updateMany: "update",
   upsert: "update",
   upsertDelta: "update",
+  upsertDeltaMany: "update",
   upsertMany: "update",
 } as const satisfies Record<OperationKind, OperationFamily>
 

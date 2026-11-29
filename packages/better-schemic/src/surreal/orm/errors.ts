@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- The comment records the stable-error contract. */
 /**
  * The structured error every `/orm` surface throws — one class, a stable {@link OrmErrorCode}
  * catalog, and the request context that makes a failure actionable (`table`/`field`/`operation`/
@@ -77,6 +78,15 @@ const DEFAULT_STATUS: Record<OrmErrorCode, number> = {
   WriteConflict: 409,
 }
 
+/** One field-level validation issue, stable across Zod and codec failures. */
+export type ValidationIssue = {
+  readonly expected?: string
+  readonly message: string
+  /** Dotted/bracketed path, e.g. `address.city` or `tags[1]`. */
+  readonly path: string
+  readonly received?: unknown
+}
+
 /** The context an operation attaches to a {@link OrmError}. */
 export type OrmErrorOptions = {
   /** The underlying error. */
@@ -85,6 +95,8 @@ export type OrmErrorOptions = {
   details?: unknown
   /** The field involved, when the failure is field-scoped. */
   field?: string
+  /** Every failing field (validation errors report ALL issues, not just the first). */
+  readonly issues?: readonly ValidationIssue[]
   /** The delegate operation, e.g. `"findMany"` / `"create"`. */
   operation?: string
   /** Index of the failing statement inside a multi-statement batch. */
@@ -113,6 +125,7 @@ export class OrmError extends Error {
   readonly surql?: string
   readonly vars?: Record<string, unknown>
   readonly details?: unknown
+  readonly issues?: readonly ValidationIssue[]
 
   constructor(code: OrmErrorCode, message: string, options: OrmErrorOptions = {}) {
     super(message, { cause: options.cause })
@@ -126,6 +139,7 @@ export class OrmError extends Error {
     this.surql = options.surql
     this.vars = options.vars
     this.details = options.details
+    this.issues = options.issues
   }
 
   /**

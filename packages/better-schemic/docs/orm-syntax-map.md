@@ -710,3 +710,26 @@ but value encoding has live-probed facts that justify it:
 | `ORDER BY id`                                               | ints before strings; chronological ULIDs among themselves                        | chronological id-only cursor with the default `rand::ulid()`                          |
 | `record::id(id)`                                            | the raw id part (string/int/uuid)                                      | the codec's decode uses `RecordId.id` + `bareIdValue` (never re-parses)               |
 | `u"…"` in the id part                                           | uuid                                                                      | unescape accepts `u"…"` (string-id wire)                                          |
+
+---
+
+## 13. M21 — hybrid search, callbacks and control lowering
+
+Facts below were validated against **SurrealDB 4.0.1** with `surreal validate` (setup: `FULLTEXT
+ANALYZER simple BM25`, `HNSW DIMENSION 3 DIST COSINE`, `DEFINE FUNCTION fn::jw`).
+
+| SurrealQL shape this ORM emits                                                                                  | Why / live fact                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `LET $__search_0 = SELECT …, search::score(1) AS ft_score, search::score(1) AS bm25_score FROM t WHERE name @1@ $p0 ORDER BY bm25_score DESC LIMIT $p1;` | The numbered `@n@` predicate reference and `search::score(n)` must use the SAME n.                                |
+| `LET $__search_1 = SELECT …, vector::distance::knn() AS distance FROM t WHERE embedding <\|k,ef\|> $p3;`         | `<\|k,ef\|>` needs an HNSW index; `k`/`ef` are inlined integers (guarded), the query vector is bound.             |
+| `RETURN search::rrf([$__search_0, …], $p1, $p6);`                                                                 | RRF adds `rrf_score`; it reasons about RANK, not score magnitude. `k` defaults to 60.                             |
+| `RETURN search::linear([$__search_0, …], $p4, $p1, $p5);`                                                        | Linear fusion reads `distance`/`ft_score`/`score` and adds `linear_score`; `minmax`/`zscore` normalisation.       |
+| `SELECT * FROM (<grouped SELECT>) WHERE total > $p`                                                               | SurrealQL has **no** `HAVING`; `having` is an outer wrapper, not a clause.                                        |
+| `SELECT * FROM (<split SELECT>) WHERE quantity > $p`                                                              | `WHERE` runs before `SPLIT` in one SELECT, so element filters need a second nesting level.                         |
+| `SELECT products, (products.qty * 2) AS expr FROM t SPLIT products`                                                 | With a `surql` operand the split field MUST be selected unaliased and paths qualified with it; aliasing it fails with "Missing split idiom" (live 4.0.1). |
+| `math::sum(_split_expr_<key>) AS <key>`                                                                           | The fragment is projected inside the split subquery and aggregated OUTSIDE it.                                    |
+| `SELECT id, name FROM user WHERE age >= $p0 ORDER BY age DESC;` (callback form)                                    | Callbacks run at COMPILE time; the object and callback forms emit byte-identical SQL.                             |
+| `SELECT name, (SELECT VALUE ->bought->product.{name} FROM ONLY $p0) AS products FROM person;`                      | A `graph()` callback inside `select` compiles to a subquery with the query's own bind map.                        |
+
+Catalog functions added to `src/surreal/fn.ts`: `search::analyze(analyzer, input)`,
+`search::linear(lists, weights, limit, norm)` and `vector::distance::knn()` (zero-arg, KNN-only).

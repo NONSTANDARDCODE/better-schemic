@@ -1,5 +1,4 @@
-/* eslint-disable perfectionist/sort-objects, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-non-null-assertion, unicorn/consistent-function-scoping, @typescript-eslint/no-magic-numbers, @typescript-eslint/no-unused-vars, @typescript-eslint/await-thenable, @typescript-eslint/no-unnecessary-type-parameters, @typescript-eslint/explicit-function-return-type -- Object key order mirrors expected serialized SQL and stays as authored. Literal values are intentional test data. Reads return thenables whose declared type is not Promise, so call await before asserting on calls[0]. Defensive checks, non-null assertions and fixture values document test intent; helpers stay colocated with their tests. test callbacks: types inferred by the assertion helpers; annotating each one would add noise with no value. */
-// M1.2 — the read compiler and the delegate: golden args -> exact `{ sql, vars }`, projection
+/* eslint-disable @typescript-eslint/await-thenable, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-magic-numbers, @typescript-eslint/no-non-null-assertion, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-unnecessary-type-parameters, @typescript-eslint/no-unused-vars, perfectionist/sort-objects, unicorn/consistent-function-scoping -- Object key order mirrors expected serialized SQL; reads are thenables; fixture values are intentional. */
 // decode (full/omit/select/value/), lazy execution and the teaching guards. Offline.
 import { describe, expect, test } from "bun:test"
 import { DateTime, RecordId } from "surrealdb"
@@ -851,22 +850,15 @@ describe("delegate — aggregate", () => {
     expect(rows[0]?.ats[0]).toBeInstanceOf(Date)
   })
 
-  test("having is rejected as HavingUnsupported", () => {
-    const { conn } = fakeConn()
+  test("having lowers to an outer wrapper SELECT (SurrealQL has no HAVING)", async () => {
+    const { conn, calls } = fakeConn(() => [ok([{ _count: 2 }])])
     const client = orm(conn, { schema: { users: User } })
-    const err = (() => {
-      try {
-        client.users.aggregate({
-          select: { _count: true },
-          having: { _count: { gt: 1 } },
-        } as never)
-        return undefined
-      } catch (error) {
-        return error as OrmError
-      }
-    })()
-    expect(err?.code).toBe("HavingUnsupported")
-    expect(err?.message).toContain("subquery")
+    await client.users.aggregate({
+      select: { _count: true },
+      having: { _count: { gt: 1 } },
+    } as never)
+    expect(calls[0]?.sql).toContain("SELECT * FROM (SELECT")
+    expect(calls[0]?.sql).toContain(") WHERE _count > $p")
   })
 
   test("split is the UNWIND+GROUP lowering (SPLIT itself moves into a subquery)", async () => {

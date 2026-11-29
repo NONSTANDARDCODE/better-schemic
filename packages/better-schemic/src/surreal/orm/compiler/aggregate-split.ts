@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record the SPLIT/WHERE ordering constraint. */
 /**
  * `combine({ split })` — the UNWIND-then-GROUP lowering.
  *
@@ -23,7 +24,7 @@
 import { escapeIdentSafe as escapeIdent } from "../../ident"
 import type { ModelMeta, SchemaIndex } from "../meta"
 
-import type { AggregateArgs, CompiledAggregate } from "./aggregate"
+import { type AggregateArgs, applyHaving, type CompiledAggregate } from "./aggregate"
 import {
   aggregateTail,
   assertAggregateShape,
@@ -106,14 +107,19 @@ export function compileSplitAggregate(
   }
   assertGroupKeysProjected(groupBy, projectedKeys, hasExpression, operation)
 
-  // The inner query projects the split field itself first (the server needs it as the idiom), then
-  // every operand path the outer grouping reads.
+  // The inner query projects the split field itself first (the server needs the split idiom in the
+  // selection), then every operand path the outer grouping reads. A `surql` operand that reads the
+  // split ROW must qualify its paths (`products.qty`) and the split field must be selected UNALIASED
+  // — live-verified on 4.0.1: aliasing it makes SurrealDB report "Missing split idiom".
+  const hasFragmentOperand = columns.inners.some((inner) =>
+    inner.includes(`${SPLIT_ALIAS_PREFIX}expr_`),
+  )
+  const splitProjection = hasFragmentOperand
+    ? renderPath(split)
+    : `${renderPath(split)} AS ${escapeIdent(reservedColumn(split))}`
   const statement: string[] = [
     `SELECT ${parts.join(", ")}`,
-    `FROM (SELECT ${[
-      `${renderPath(split)} AS ${escapeIdent(reservedColumn(split))}`,
-      ...inners,
-    ].join(", ")} FROM ${escapeIdent(meta.name)}`,
+    `FROM (SELECT ${[splitProjection, ...inners].join(", ")} FROM ${escapeIdent(meta.name)}`,
   ]
   const where = compileWhere(mergeScope(args.where, args.scope), binds, {
     ...(isTableMeta(meta) ? { meta } : {}),
@@ -124,8 +130,16 @@ export function compileSplitAggregate(
 
   statement.push(`SPLIT ${renderPath(split)})`, ...aggregateTail(args, groupBy, binds, operation))
 
+  // `splitWhere` filters the ELEMENT rows: SurrealDB applies WHERE before SPLIT in one statement,
+  // so the split subquery is wrapped in a second `SELECT * FROM (…) WHERE …`.
+  let sql = statement.join(" ")
+  if (args.splitWhere !== undefined) {
+    const predicate = compileWhere(args.splitWhere, binds, { operation })
+    if (predicate !== undefined) sql = `SELECT * FROM (${sql}) WHERE ${predicate}`
+  }
+
   return {
     projection: { fields, includes: [], omit: [], star: false, value: false },
-    sql: statement.join(" "),
+    sql: applyHaving(sql, args.having, binds, operation),
   }
 }

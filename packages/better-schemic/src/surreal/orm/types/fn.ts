@@ -26,7 +26,11 @@ export type FnMethod<F> =
     : (args: FnArgs<F>) => Promise<FnReturn<F>>
 
 /** Dynamic call for any function (`fn::` prefix optional; a bare name resolves under `fn::`). */
-export type FnCall = <R = unknown>(name: string, args?: readonly unknown[]) => Promise<R>
+export type FnCall = {
+  /** A `defineFn` descriptor carries its own arg names and return type. */
+  <F extends FnDef>(descriptor: F, args: FnArgs<F>): Promise<FnReturn<F>>
+  <R = unknown>(name: string, args?: readonly unknown[]): Promise<R>
+}
 
 /**
  * The FRAGMENT form of a function: the same call, lowered to a `surql` expression instead of a

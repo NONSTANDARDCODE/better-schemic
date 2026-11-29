@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments, @typescript-eslint/consistent-type-imports -- Comments record the AOT fixed-layout rule. */
 /**
  * The bound ORM client — `orm(conn, { schema })` wraps an EXISTING SurrealDB connection
  * (BYO; its `close()` is a no-op) with one delegate per schema entry. The managed counterpart
@@ -13,8 +14,10 @@ import type { SurrealSession } from "surrealdb"
 import { asyncDisposable, type OrmClientBase } from "../../core"
 
 import { createAdminOperations } from "./admin"
+import { type AiProvider, type AiSurface, createAiSurface } from "./ai"
 import { createApiOperations } from "./api"
 import { createAuthOperations } from "./auth"
+import { type BatchTuple, createBatchOperation } from "./batch"
 import { assertContextKeys } from "./context"
 import { createDelegate, type Delegate, type DelegateContext } from "./delegate"
 import { OrmError } from "./errors"
@@ -70,6 +73,9 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
   /** Client-level raw defaults (`orm(conn, { schema, raw: … })`). */
   private readonly rawDefaults?: RawDefaults
 
+  /** Client-level AI provider (injected; the ORM owns the pipeline around it). */
+  private readonly aiOptions?: { readonly provider?: AiProvider }
+
   /** The observation-hook dispatcher (`orm(conn, { schema, hooks })`); absent = fast path. */
   private readonly hooks?: HookDispatcher
 
@@ -82,6 +88,9 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
   /** The clone's default namespace/database scope (`$withContext`); absent on a plain client. */
   private readonly context?: OperationContext
 
+  /** Request-scoped abort signal inherited by every operation (`withSignal`). */
+  private readonly signal?: AbortSignal
+
   /** Helpers attached with `extends`, re-applied to every clone (context/tx/fork). */
   private readonly extensions: Extension[] = []
 
@@ -89,8 +98,16 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
   declare $raw: RawOperations["$raw"]
   declare $query: RawOperations["$query"]
   declare $unsafe: RawOperations["$unsafe"]
+  /** Run several delegate operations as ONE atomic round-trip, with a typed tuple result. */
+  declare batch: <const R extends readonly unknown[]>(
+    ...ops: { [I in keyof R]: import("./results").Batchable<R[I]> }
+  ) => BatchTuple<R>
+  /** Request-scoped abort clone — a closure so the generated static facade can hand it out. */
+  declare withSignal: (signal: AbortSignal) => ClientRuntime<C>
   /** Database functions (`fn.call` + the schema shortcuts). */
   declare fn: FnSurface
+  /** AI surface — catalog/policy/tools and the guarded text-to-SurQL pipeline. */
+  declare ai: AiSurface
   /** `DEFINE API` endpoints. */
   declare api: ApiOperations
   /** Session authentication. */
@@ -109,12 +126,14 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
     private readonly managed: boolean,
     private readonly debug: boolean,
     scope: {
+      readonly ai?: { readonly provider?: AiProvider }
       readonly context?: OperationContext
       readonly extensions?: readonly Extension[]
       readonly hooks?: HookDispatcher
       readonly logger?: QueryLogger
       readonly pipeline?: PluginPipeline
       readonly raw?: RawDefaults
+      readonly signal?: AbortSignal
       readonly transaction?: TransactionDefaults
       readonly txState?: TransactionState
     } = {},
@@ -122,10 +141,12 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
     this.transactionDefaults = scope.transaction
     this.txState = scope.txState
     this.rawDefaults = scope.raw
+    this.aiOptions = scope.ai
     this.hooks = scope.hooks
     this.pipeline = scope.pipeline
     this.logger = scope.logger
     this.context = scope.context
+    this.signal = scope.signal
     this.delegateContext = {
       conn,
       debug,
@@ -134,6 +155,7 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
       ...(scope.context ? { context: scope.context } : {}),
       ...(scope.hooks ? { hooks: scope.hooks } : {}),
       ...(scope.pipeline ? { pipeline: scope.pipeline } : {}),
+      ...(scope.signal ? { signal: scope.signal } : {}),
       logger: scope.logger,
     }
     // Assign the fixed surfaces BEFORE the schema delegates so `assertMemberAvailable`'s
@@ -151,6 +173,15 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
     this.$raw = raw.$raw
     this.$query = raw.$query
     this.$unsafe = raw.$unsafe
+    this.ai = createAiSurface(this.delegateContext, scope.ai?.provider)
+    this.batch = createBatchOperation(this.delegateContext)
+    // A cheap clone whose operations are abandoned when `signal` aborts. Shares the connection
+    // and session; "abort" means stop waiting, not cancel on the server.
+    this.withSignal = (signal: AbortSignal): ClientRuntime<C> =>
+      new ClientRuntime(this.conn, this.$index, false, this.debug, {
+        ...this.childScope(),
+        signal,
+      })
     this.fn = createFnOperations(this.delegateContext)
     this.api = createApiOperations(this.delegateContext)
     this.auth = createAuthOperations(this.delegateContext)
@@ -322,21 +353,25 @@ export class ClientRuntime<C extends Queryable = Queryable> implements OrmClient
 
   /** The options a child client inherits (defaults, context, extensions). */
   private childScope(keepContext = true): {
+    ai?: { readonly provider?: AiProvider }
     context?: OperationContext
     extensions: readonly Extension[]
     hooks?: HookDispatcher
     logger?: QueryLogger
     pipeline?: PluginPipeline
     raw?: RawDefaults
+    signal?: AbortSignal
     transaction?: TransactionDefaults
   } {
     return {
+      ...(this.aiOptions === undefined ? {} : { ai: this.aiOptions }),
       ...(this.transactionDefaults === undefined ? {} : { transaction: this.transactionDefaults }),
       ...(this.rawDefaults === undefined ? {} : { raw: this.rawDefaults }),
       ...(keepContext && this.context !== undefined ? { context: this.context } : {}),
       extensions: this.extensions,
       ...(this.hooks === undefined ? {} : { hooks: this.hooks }),
       ...(this.pipeline === undefined ? {} : { pipeline: this.pipeline }),
+      ...(this.signal === undefined ? {} : { signal: this.signal }),
       logger: this.logger,
     }
   }
@@ -480,6 +515,7 @@ export function buildClient<S extends SchemaInput, C extends Queryable>(
   return new ClientRuntime(conn, buildSchemaIndex(schema), managed, options.debug === true, {
     ...(options.transaction === undefined ? {} : { transaction: options.transaction }),
     ...(options.raw === undefined ? {} : { raw: options.raw }),
+    ...(options.ai === undefined ? {} : { ai: options.ai }),
     ...(hooks === undefined ? {} : { hooks }),
     ...(pipeline === undefined ? {} : { pipeline }),
     logger,

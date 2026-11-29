@@ -35,9 +35,12 @@ const FIXED_MEMBERS = [
   "$raw",
   "$unsafe",
   "$sdk",
+  "ai",
+  "batch",
   "repository",
   "tables",
   "transaction",
+  "withSignal",
 ] as const
 
 /** Pure renderer — no filesystem, so the generated shape is unit-testable. */

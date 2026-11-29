@@ -47,6 +47,7 @@ import type {
   UpdateEachRuntimeArgs,
   UpdateManyRuntimeArgs,
   UpdateRuntimeArgs,
+  UpsertDeltaManyRuntimeArgs,
   UpsertDeltaRuntimeArgs,
   UpsertManyRuntimeArgs,
   UpsertRuntimeArgs,
@@ -60,7 +61,13 @@ import { OrmError } from "./errors"
 import { execute, sqlPreview, type Statement } from "./execute"
 import { runWithHooks } from "./hooks"
 import type { ModelMeta } from "./meta"
-import { attachThrow, type BatchResult, type NotFoundInfo } from "./results"
+import {
+  attachBatchPlan,
+  attachThrow,
+  type BatchResult,
+  type ExecutionControlsState,
+  type NotFoundInfo,
+} from "./results"
 import type { OperationContext } from "./types/context"
 import type { OperationKind } from "./types/hooks"
 
@@ -87,6 +94,8 @@ function writeSpec(plan: WritePlan): ProjectionSpec {
 type PreparedWrite = {
   /** Per-call scope override, resolved against the client's context at run time. */
   readonly context?: OperationContext
+  /** Client-side execution controls from the call args. */
+  readonly controls: ExecutionControlsState
   /** The write payload, for `beforeCreate`/`beforeUpdate` hooks. */
   readonly data?: unknown
   readonly decode: (rows: readonly unknown[]) => unknown
@@ -305,6 +314,8 @@ export function createWriteOperations(meta: ModelMeta, ctx: DelegateContext) {
           args.data === undefined ? args.update : args.data,
         ),
       ),
+    upsertDeltaMany: (args: UpsertDeltaManyRuntimeArgs = {}) =>
+      finish(ctx, prepareDeltaMany(meta, ctx, args)),
     upsertMany: (args: UpsertManyRuntimeArgs = {}) =>
       finish(
         ctx,
@@ -338,7 +349,13 @@ function prepare(
   const data = payload === undefined ? (args as { data?: unknown }).data : payload
   const context = (args as { context?: OperationContext }).context
   const hookMeta = (args as { meta?: Record<string, unknown> }).meta
+  const controls = args as ExecutionControlsState
   return {
+    controls: {
+      ...(controls.requestTimeout === undefined ? {} : { requestTimeout: controls.requestTimeout }),
+      ...(controls.retry === undefined ? {} : { retry: controls.retry }),
+      ...(controls.signal === undefined ? {} : { signal: controls.signal }),
+    },
     meta,
     operation,
     statements: plan.statements.map((sql) => ({ sql, vars: binds.vars })),
@@ -353,11 +370,70 @@ function prepare(
   }
 }
 
+/**
+ * `upsertDeltaMany`: one `upsertDelta` plan PER input row, sharing a bind map, replayed in ONE
+ * transactional round-trip. Each row keeps its own `{ record, created, before, delta, changed }`.
+ */
+function prepareDeltaMany(
+  meta: ModelMeta,
+  ctx: DelegateContext,
+  args: UpsertDeltaManyRuntimeArgs,
+): PreparedWrite {
+  const rows = Array.isArray(args.data) ? args.data : []
+  if (rows.length === 0) {
+    throw new OrmError("ValidationError", "upsertDeltaMany: data must be a non-empty array.", {
+      operation: "upsertDeltaMany",
+      table: meta.name,
+    })
+  }
+  const binds = createBinds()
+  const plans = rows.map((row) =>
+    compileUpsertDelta(
+      meta,
+      { ...args, ...(row as Record<string, unknown>) },
+      binds,
+      "upsertDeltaMany",
+    ),
+  )
+  const statements = plans.flatMap((plan) => plan.statements)
+  const resultIndexes: number[] = []
+  let at = 0
+  plans.forEach((plan) => {
+    resultIndexes.push(at + (plan.resultIndexes?.[0] ?? 0))
+    at += plan.statements.length
+  })
+  const prepared: PreparedWrite = {
+    controls: {},
+    decode: (outRows: readonly unknown[]): unknown => {
+      const data = plans.map((plan, index) =>
+        decodeDeltaResult(plan, [outRows[resultIndexes[index]]], meta, {
+          ...args,
+          data: rows[index],
+        }),
+      )
+      return { count: data.length, data, statements: statements.length }
+    },
+    delta: false,
+    mayMiss: false,
+    meta,
+    operation: "upsertDeltaMany",
+    statements: statements.map((sql) => ({ sql, vars: binds.vars })),
+    transactional: true,
+    ...(args.context ? { context: args.context } : {}),
+    ...(args.meta === undefined ? {} : { hookMeta: args.meta }),
+  }
+  return prepared
+}
+
 /** Run a prepared write (one round-trip) and decode its result. */
 async function runPrepared(ctx: DelegateContext, prepared: PreparedWrite): Promise<unknown> {
   const hooks = ctx.hooks
   const first = prepared.statements[0]
   const meta = hooks ? resolveMeta(ctx, prepared.context, prepared.hookMeta) : undefined
+  const controls = {
+    ...(ctx.signal === undefined ? {} : { signal: ctx.signal }),
+    ...prepared.controls,
+  }
   return runWithHooks(
     hooks,
     {
@@ -379,6 +455,11 @@ async function runPrepared(ctx: DelegateContext, prepared: PreparedWrite): Promi
         table: prepared.meta.name,
         transactional: prepared.transactional,
         ...contextOption(ctx, prepared.context),
+        ...(controls.requestTimeout === undefined
+          ? {}
+          : { requestTimeout: controls.requestTimeout }),
+        ...(controls.retry === undefined ? {} : { retry: controls.retry }),
+        ...(controls.signal === undefined ? {} : { signal: controls.signal }),
       })
       return prepared.decode(out.rows)
     },
@@ -397,7 +478,12 @@ function finish(ctx: DelegateContext, prepared: PreparedWrite): unknown {
       ...contextOption(ctx, prepared.context),
     })
   }
-  const promise = runPrepared(ctx, prepared)
+  const promise = attachBatchPlan(runPrepared(ctx, prepared), {
+    decode: prepared.decode,
+    operation: prepared.operation,
+    statements: prepared.statements,
+    table: prepared.meta.name,
+  })
   // `upsertDelta` handles its own misses (ResultNotFound from the decode, strict or filtered): the
   // strict branch must REJECT rather than expose a `.throw()` the typed surface doesn't carry.
   if (!prepared.mayMiss || prepared.delta) return promise

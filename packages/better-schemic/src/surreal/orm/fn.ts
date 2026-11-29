@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-restricted-types, @typescript-eslint/no-unnecessary-condition -- Dynamic calls accept both string names and typed descriptors. */
 /**
  * The database-function runtime — `client.fn.call(name, args)` and one typed shortcut per
  * `defineFunction` entry.
@@ -46,7 +47,40 @@ function shortcut(
 
 /** Build `client.fn` over one client context (dynamic `call` + the schema shortcuts). */
 export function createFnOperations(ctx: DelegateContext): FnSurface {
-  const call = async (name: string, args: readonly unknown[] = []): Promise<unknown> => {
+  const call = async (
+    nameOrDef: object | string,
+    rawArgs: readonly unknown[] | Record<string, unknown> = [],
+  ): Promise<unknown> => {
+    let name = typeof nameOrDef === "string" ? nameOrDef : ""
+    if (typeof nameOrDef === "string" && rawArgs !== undefined && !Array.isArray(rawArgs)) {
+      throw compileError(
+        "ValidationError",
+        `fn.call("${name}"): args must be an array (got ${describeValue(rawArgs)}).`,
+        { operation: "fn.call" },
+      )
+    }
+    let args: readonly unknown[] = Array.isArray(rawArgs) ? rawArgs : []
+    if (typeof nameOrDef === "object" && nameOrDef !== null) {
+      const def = nameOrDef as {
+        readonly args?: Map<string, unknown> | Record<string, unknown>
+        readonly kind?: string
+        readonly name?: string
+      }
+      if (def.kind !== "function" || typeof def.name !== "string") {
+        throw compileError(
+          "ValidationError",
+          "fn.call(def): pass a descriptor created by defineFn(name, args).",
+          { operation: "fn.call" },
+        )
+      }
+      name = def.name
+      const names =
+        def.args instanceof Map
+          ? [...def.args.keys()]
+          : Object.keys(def.args ?? {}).filter((key) => key !== "id")
+      const named = rawArgs as Record<string, unknown>
+      args = names.map((key) => named[key])
+    }
     const fn = normalizeName(name)
     if (!Array.isArray(args)) {
       throw compileError(

@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments, functional/no-loop-statements, @typescript-eslint/no-magic-numbers -- Retry re-runs the same script; comments record the SDK limitation that `.retry()` does not apply to `.responses()`. */
 /**
  * The executor — the ONE place statements touch the connection. It turns a list of statements into a
  * single `conn.query(...)` round-trip, reads per-statement outcomes with `responses()` (which never
@@ -16,11 +17,12 @@
 import type { QueryResponse, Surreal } from "surrealdb"
 
 import { contextPrefix } from "./context"
-import { normalizeError, OrmError } from "./errors"
+import { isOrmError, normalizeError, OrmError } from "./errors"
 import { emitRoundTrip } from "./logger/emit"
 import { type SqlPreview, type StatementResult, statementResult } from "./results"
 import type { ResolvedContext } from "./types/context"
 import type { LogPhase, QueryLogger } from "./types/logger"
+import type { RetryOptions, RetryReason } from "./types/transaction"
 
 /** Anything the executor can run statements on — the SDK `Surreal` or a `SurrealSession`. */
 export type Queryable = Pick<Surreal, "query">
@@ -33,8 +35,18 @@ export type Statement = {
   readonly vars?: Record<string, unknown>
 }
 
+/** Client-side controls shared by every executor round-trip (per call or a `withSignal` scope). */
+export type ExecutionControls = {
+  /** Client-side deadline in milliseconds (not the SurrealQL `TIMEOUT` clause). */
+  readonly requestTimeout?: number
+  /** Replay a retryable failure. Only safe for one statement or an explicit transaction. */
+  readonly retry?: RetryOptions
+  /** Abandon the wait when this signal aborts (the server is NOT told to stop). */
+  readonly signal?: AbortSignal
+}
+
 /** Options for {@link execute}. */
-export type ExecuteOptions = {
+export type ExecuteOptions = ExecutionControls & {
   /**
    * Scope this batch with `USE NS … DB …;` (context clones / per-call `context`). The prefix is a
    * control statement: it runs in the SAME round-trip and is never exposed as a result.
@@ -42,6 +54,8 @@ export type ExecuteOptions = {
   readonly context?: ResolvedContext
   /** Include the failing statement's `vars` in the error (client `debug: true`). */
   readonly debug?: boolean
+  /** Named `$param` values supplied by a prepared statement (merged after the compiled binds). */
+  readonly extraVars?: Record<string, unknown>
   /** The caller is inside `client.transaction` — skip the implicit wrapper. */
   readonly inTransaction?: boolean
   /** Query logger sink (absent = zero-overhead). */
@@ -127,12 +141,41 @@ export function sqlPreview(
   }
 }
 
+const sleep = (ms: number): Promise<void> =>
+  ms > 0
+    ? new Promise((resolve) => {
+        setTimeout(resolve, ms)
+      })
+    : Promise.resolve()
+
+/** Which normalized failures a query replay may retry. */
+function shouldRetry(error: unknown, on: readonly RetryReason[]): boolean {
+  if (!isOrmError(error)) return false
+  return on.some((reason) => {
+    if (reason === "writeConflict") return error.code === "WriteConflict"
+    if (reason === "serializationFailure") return error.code === "SerializationFailure"
+    return (
+      error.code === "DatabaseError" &&
+      /connection|socket|reconnect|disconnected|unavailable|network/iu.test(error.message)
+    )
+  })
+}
+
+/** The SDK query modifiers we apply before `.responses()` (signal works there; `.retry()` does not). */
+type ModifiableQuery = {
+  requestTimeout(milliseconds: number): ModifiableQuery
+  responses(): Promise<QueryResponse[]>
+  signal(signal: AbortSignal): ModifiableQuery
+}
+
 /** Options for {@link runScript}. */
-export type RunScriptOptions = {
+export type RunScriptOptions = ExecutionControls & {
   /** Scope the script with `USE NS … DB …;` (a control statement, never a result). */
   readonly context?: ResolvedContext
   /** Include the script's `vars` in the error (client `debug: true`). */
   readonly debug?: boolean
+  /** Named `$param` values supplied by a prepared statement. */
+  readonly extraVars?: Record<string, unknown>
   /** The batch rode an open transaction (logging ). */
   readonly inTransaction?: boolean
   /** Query logger sink (absent = zero-overhead). */
@@ -171,7 +214,10 @@ export async function runScript(
   const started = logger ? performance.now() : 0
   let raw: QueryResponse[]
   try {
-    raw = await conn.query(full, options.vars).responses()
+    let query = conn.query(full, options.vars) as unknown as ModifiableQuery
+    if (options.signal) query = query.signal(options.signal)
+    if (options.requestTimeout !== undefined) query = query.requestTimeout(options.requestTimeout)
+    raw = await query.responses()
   } catch (error) {
     // A transport/connection rejection (not a per-statement failure) — normalize with context.
     const normalized = normalizeError(error, {
@@ -251,19 +297,47 @@ export async function execute<T = unknown>(
   const vars = mergeVars(statements)
   const script = parts.join("\n")
 
-  const raw = await runScript(conn, script, {
-    vars,
-    ...(options.context ? { context: options.context } : {}),
-    ...(options.operation ? { operation: options.operation } : {}),
-    ...(options.table ? { table: options.table } : {}),
-    debug: options.debug === true,
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.phase ? { phase: options.phase } : {}),
-    inTransaction: options.inTransaction === true,
-    offset,
-    statements,
-    transactional: wrapping,
-  })
+  const run = (): Promise<readonly QueryResponse[]> =>
+    runScript(conn, script, {
+      vars: options.extraVars ? { ...vars, ...options.extraVars } : vars,
+      ...(options.context ? { context: options.context } : {}),
+      ...(options.operation ? { operation: options.operation } : {}),
+      ...(options.table ? { table: options.table } : {}),
+      debug: options.debug === true,
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(options.phase ? { phase: options.phase } : {}),
+      inTransaction: options.inTransaction === true,
+      offset,
+      statements,
+      transactional: wrapping,
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.requestTimeout === undefined ? {} : { requestTimeout: options.requestTimeout }),
+    })
+
+  const retry = options.retry
+  const attempts = retry?.attempts ?? 1
+  if (attempts > 1 && !wrapping && statements.length > 1 && !options.inTransaction) {
+    throw new OrmError(
+      "ValidationError",
+      `${options.operation ?? "query"}: replaying more than one non-transactional statement is unsafe — use a transaction or a single statement.`,
+      { operation: options.operation },
+    )
+  }
+  let raw: readonly QueryResponse[]
+  for (let attempt = 1; ; attempt++) {
+    try {
+      raw = await run()
+      break
+    } catch (error) {
+      if (attempt >= attempts || !shouldRetry(error, retry?.on ?? ["writeConflict"])) throw error
+      const failure = error instanceof Error ? error : new Error(String(error))
+      const base =
+        typeof retry?.delayMs === "function"
+          ? retry.delayMs(attempt, failure)
+          : (retry?.delayMs ?? 0)
+      await sleep(retry?.jitter ? Math.round(base * (0.5 + Math.random())) : base)
+    }
+  }
 
   // The server answers every statement (control statements included); a mismatch is a protocol
   // surprise, surfaced with the script rather than mis-indexed.

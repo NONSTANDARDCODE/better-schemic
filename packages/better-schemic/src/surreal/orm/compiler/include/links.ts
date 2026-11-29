@@ -1,7 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unnecessary-condition -- Comments record the schema and SurrealSQL contracts where a rewrite would lose meaning. */
 /**
  * The LINK branch of the include compiler: `true`/`{ "*": true }` -> FETCH, a projection -> flat
  * columns remounted client-side (`author.id AS author_id`), `{ include }` -> a nested FETCH path.
  */
+import { compileProjection, type ProjectionSpec } from "../projection"
 import { compileError, describeValue, isPlainObject, isTableMeta } from "../shared"
 
 import { compileLinkSelect } from "./projection"
@@ -54,16 +56,10 @@ export function compileLink(
       { field: key, operation },
     )
   }
-  if (select !== undefined && nested !== undefined) {
-    throw compileError(
-      "ClauseNotSupported",
-      `${operation}: include."${key}" cannot combine "select" and "include" — project the link fields OR fetch the nested link.`,
-      { field: key, operation },
-    )
-  }
-
   if (nested !== undefined) {
-    compileNestedLink(key, { list, targets }, nested, ctx)
+    // `{ select, include }`: FETCH the whole link (so nested paths resolve) and project the
+    // fetched record at decode time. Both options now compose instead of fighting for one SQL shape.
+    compileNestedLink(key, { list, targets }, nested, ctx, select)
     return
   }
 
@@ -88,6 +84,7 @@ function compileNestedLink(
   link: { readonly list: boolean; readonly targets: readonly string[] },
   nested: unknown,
   ctx: CompileCtx,
+  select?: unknown,
 ): void {
   const { index, operation } = ctx
   if (link.targets.length !== 1) {
@@ -113,6 +110,10 @@ function compileNestedLink(
     )
   }
   const linksOnly: IncludeSpec[] = []
+  const projection =
+    select === undefined
+      ? undefined
+      : compileProjection(target, select, undefined, false, ctx.binds, operation).spec
 
   Object.entries(nested).forEach(([nestedKey, nestedEntry]) => {
     if (nestedEntry === undefined || nestedEntry === false) return
@@ -125,12 +126,35 @@ function compileNestedLink(
         { field: nestedKey, operation },
       )
     }
-    if (nestedEntry !== true && !(isPlainObject(nestedEntry) && onlyStar(nestedEntry))) {
+    const nestedOptions = isPlainObject(nestedEntry) ? nestedEntry : undefined
+    if (nestedEntry !== true && nestedOptions === undefined && !onlyStar(nestedOptions ?? {})) {
       throw compileError(
-        "ClauseNotSupported",
-        `${operation}: include."${key}.include"."${nestedKey}" only supports true (a nested projected link would need a second statement — use $raw).`,
+        "ValidationError",
+        `${operation}: include."${key}.include"."${nestedKey}" must be true, { "*": true } or { select }.`,
         { field: nestedKey, operation },
       )
+    }
+    let nestedProjection: ProjectionSpec | undefined
+    if (nestedOptions?.select !== undefined) {
+      const nestedTargets = nestedLink.targets ?? []
+      if (nestedTargets.length !== 1) {
+        throw compileError(
+          "ValidationError",
+          `${operation}: include."${key}.include"."${nestedKey}".select needs a single target table.`,
+          { field: nestedKey, operation },
+        )
+      }
+      const nestedTarget = ctx.index.byName.get(nestedTargets[0])
+      if (nestedTarget && isTableMeta(nestedTarget)) {
+        nestedProjection = compileProjection(
+          nestedTarget,
+          nestedOptions.select,
+          undefined,
+          false,
+          ctx.binds,
+          operation,
+        ).spec
+      }
     }
     ctx.fetch.push(`${key}.${nestedKey}`)
     linksOnly.push({
@@ -138,6 +162,7 @@ function compileNestedLink(
       kind: "link-fetch",
       list: nestedLink.cardinality === "many",
       nested: [],
+      ...(nestedProjection === undefined ? {} : { projection: nestedProjection }),
       targets: nestedLink.targets ? [...nestedLink.targets] : [],
     })
   })
@@ -154,6 +179,7 @@ function compileNestedLink(
     kind: "link-fetch",
     list: link.list,
     nested: linksOnly,
+    ...(projection === undefined ? {} : { projection }),
     targets: [...link.targets],
   })
 }

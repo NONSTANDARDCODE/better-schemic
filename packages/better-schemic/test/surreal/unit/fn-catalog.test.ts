@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record why catalog entries have no live server sample. */
 const MAGIC_1000000 = 1_000_000
 const MAGIC_1000000000 = 1_000_000_000
 
@@ -190,7 +191,20 @@ const SAMPLES: Record<string, null | unknown[]> = {
   "record.exists": [rid],
   "record.id": [rid],
   "record.table": [rid],
+  // `search::analyze` needs a DEFINE ANALYZER in the live database; the SQL is validated in
+  // docs/orm-syntax-map.md and by the hybrid-search unit suite.
+  "search.analyze": null,
   "search.highlight": null,
+  // Two rank lists + weights + normalisation — the same shape as `search::rrf`.
+  "search.linear": [
+    [
+      [1, MAGIC_2],
+      [MAGIC_2, MAGIC_3],
+    ],
+    [MAGIC_2, 1],
+    MAGIC_2,
+    "minmax",
+  ],
   "search.offsets": null,
   // `search::rrf` needs real rank lists from a fulltext/knn SELECT; the sample below is the
   // smallest shape the server accepts (two rank lists + the ranking constant k).
@@ -318,6 +332,8 @@ const SAMPLES: Record<string, null | unknown[]> = {
     [1, MAGIC_2],
     [1, MAGIC_4],
   ],
+  // Only meaningful inside a query with a `<|k,ef|>` KNN predicate.
+  "vector.distance.knn": null,
   "vector.distance.manhattan": [
     [1, MAGIC_2],
     [MAGIC_3, MAGIC_4],

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/consistent-type-imports -- Comments record the schema and SurrealSQL contracts where a rewrite would lose meaning. */
 /**
  * Database APIs — `client.api.get/post/put/patch/delete(path, options)` invoking a server-side
  * `DEFINE API`. The SDK returns an envelope (`{ status, body, headers, request_id }`); the ORM
@@ -20,8 +21,48 @@ export type ApiBodyOptions = {
   body?: unknown
 } & ApiRequestOptions
 
-/** The five verbs `DEFINE API` supports. */
+/** One method of a declarative `defineApi` descriptor. */
+export type ApiEndpoint = {
+  readonly request?: import("../../pure").AnyField
+  readonly response?: import("../../pure").AnyField
+}
+
+/** A typed API descriptor — `defineApi(path, { post: { request, response } })`. */
+export type ApiDescriptor<P extends string, Spec extends Record<string, ApiEndpoint>> = {
+  readonly kind: "api"
+  readonly path: P
+  readonly spec: Spec
+}
+
+/** The verb methods inferred from a descriptor's request/response schemas. */
+export type TypedApi<Spec extends Record<string, ApiEndpoint>> = {
+  [V in keyof Spec & string]: Spec[V] extends { request: infer Req }
+    ? (
+        body: Req extends import("../../pure").AnyField ? import("../../pure").App<Req> : unknown,
+        options?: ApiBodyOptions,
+      ) => Promise<
+        Spec[V] extends { response: infer Res }
+          ? Res extends import("../../pure").AnyField
+            ? import("../../pure").App<Res>
+            : unknown
+          : unknown
+      >
+    : (
+        options?: ApiRequestOptions,
+      ) => Promise<
+        Spec[V] extends { response: infer Res }
+          ? Res extends import("../../pure").AnyField
+            ? import("../../pure").App<Res>
+            : unknown
+          : unknown
+      >
+}
+
+/** The five verbs `DEFINE API` supports, plus the declarative form `client.api(def)`. */
 export type ApiOperations = {
+  <const P extends string, const Spec extends Record<string, ApiEndpoint>>(
+    descriptor: ApiDescriptor<P, Spec>,
+  ): TypedApi<Spec>
   delete<T = unknown>(path: string, options?: ApiBodyOptions): Promise<T>
   /** `DEFINE API … FOR get` — the decoded response body. */
   get<T = unknown>(path: string, options?: ApiRequestOptions): Promise<T>

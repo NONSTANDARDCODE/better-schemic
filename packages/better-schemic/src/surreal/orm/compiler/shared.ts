@@ -152,6 +152,9 @@ function renderRange(r: Range, binds: Binds, ctx: Ctx): string {
 export function renderBareFragment(value: unknown, binds: Binds): string | undefined {
   if (value instanceof BoundQuery) return mergeRaw(value as BoundQuery, binds.vars)
 
+  const ref = refState(value)
+  if (ref) return renderRef(ref, binds.ctx())
+
   const frag = fragOf(value)
   return frag ? mergeRaw(frag, binds.vars) : undefined
 }

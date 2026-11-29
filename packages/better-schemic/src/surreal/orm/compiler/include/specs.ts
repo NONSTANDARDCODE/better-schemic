@@ -15,6 +15,8 @@ export type LinkFetchSpec = {
   readonly kind: "link-fetch"
   readonly list: boolean
   readonly nested: readonly IncludeSpec[]
+  /** Optional projection: decode the FETCHed record into this shape instead of the full row. */
+  readonly projection?: ProjectionSpec
   /** Physical target names (empty = a bare `record` — decode by the row's own id table). */
   readonly targets: readonly string[]
 }

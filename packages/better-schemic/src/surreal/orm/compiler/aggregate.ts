@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record the live-verified absence of HAVING in SurrealQL. */
 /**
  * `count` / `exists` / `combine` — the three clause compilers, minus the `select` entry dispatch.
  *
@@ -46,6 +47,16 @@ export type CountArgs = {
   version?: unknown
   where?: unknown
   with?: unknown
+}
+
+/**
+ * SurrealQL has no `HAVING`. Lower it to an outer `SELECT * FROM (<grouped>) WHERE …` so the
+ * predicate sees the aggregate aliases (`{ total: { gt: 100 } }`) without a second round-trip.
+ */
+export function applyHaving(sql: string, having: unknown, binds: Binds, operation: string): string {
+  if (having === undefined || having === null) return sql
+  const predicate = compileWhere(having, binds, { operation })
+  return predicate === undefined ? sql : `SELECT * FROM (${sql}) WHERE ${predicate}`
 }
 
 /** The `FROM` target of `count`/`exists`: the table, or a record range (`t:1..=2`). */
@@ -130,6 +141,8 @@ export type AggregateArgs = {
   skip?: unknown
   /** UNWIND the rows by this array/set field, then group (see `combine-split.ts`). */
   split?: unknown
+  /** Filter the SPLIT ELEMENTS (applied after SPLIT, before GROUP). */
+  splitWhere?: unknown
   start?: unknown
   take?: unknown
   timeout?: unknown
@@ -161,13 +174,8 @@ export function compileAggregate(
   options: { readonly index?: SchemaIndex } = {},
 ): CompiledAggregate {
   rejectRemovedArgs(args, operation)
-  if (args.having !== undefined) {
-    throw compileError(
-      "HavingUnsupported",
-      `${operation}: HAVING does not exist in SurrealQL — filter the grouped rows with a subquery via $query, or aggregate in two steps.`,
-      { operation },
-    )
-  }
+  // SurrealQL has no HAVING clause. `having` is lowered to a `SELECT * FROM (<grouped>) WHERE …`
+  // wrapper by `applyHaving` below (after the tail is assembled).
   if (args.split !== undefined) {
     if (typeof args.split !== "string" || args.split.trim().length === 0) {
       throw compileError(
@@ -214,6 +222,6 @@ export function compileAggregate(
 
   return {
     projection: { fields, includes: [], omit: [], star: false, value: false },
-    sql: statement.join(" "),
+    sql: applyHaving(statement.join(" "), args.having, binds, operation),
   }
 }

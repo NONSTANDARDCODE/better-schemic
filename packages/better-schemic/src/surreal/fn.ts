@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- The comment records the KNN-only semantics of vector::distance::knn(). */
 /**
  * The SurrealDB builtin-function CATALOG — one source for both typed surfaces:
  *
@@ -53,6 +54,10 @@ const f3 =
   <A, B, C, R>(name: string) =>
   (a: FnArg<A>, b: FnArg<B>, c: FnArg<C>): Frag<R> =>
     call(name, [a, b, c])
+const f4 =
+  <A, B, C, D, R>(name: string) =>
+  (a: FnArg<A>, b: FnArg<B>, c: FnArg<C>, d: FnArg<D>): Frag<R> =>
+    call(name, [a, b, c, d])
 const f0o =
   <A, R>(name: string) =>
   (a?: FnArg<A>): Frag<R> =>
@@ -272,7 +277,14 @@ export const fn = {
   },
   /** `search::*` — fulltext/hybrid scoring (valid in a fulltext `SELECT`). */
   search: {
+    /** Preview the tokens an analyzer produces (`DEFINE ANALYZER …` first). */
+    analyze: f2<string, string, string[]>("search::analyze"),
     highlight: f3<string, string, number, string>("search::highlight"),
+    /**
+     * Weighted linear fusion (SurrealDB ≥3): merges rank lists with `minmax`/`zscore`
+     * normalisation and adds `linear_score`. Reads `distance`/`ft_score`/`score` or rank.
+     */
+    linear: f4<unknown, readonly number[], number, "minmax" | "zscore", unknown>("search::linear"),
     offsets: f1<number, unknown>("search::offsets"),
     /**
      * Reciprocal Rank Fusion — the half of a hybrid search that has no FTS operator: it merges the
@@ -398,6 +410,8 @@ export const fn = {
       chebyshev: f2<number[], number[], number>("vector::distance::chebyshev"),
       euclidean: f2<number[], number[], number>("vector::distance::euclidean"),
       hamming: f2<number[], number[], number>("vector::distance::hamming"),
+      /** The distance the KNN operator computed — only meaningful in a `knn()` query. */
+      knn: f0<number>("vector::distance::knn"),
       manhattan: f2<number[], number[], number>("vector::distance::manhattan"),
     },
     divide: f2<number[], number[], number[]>("vector::divide"),

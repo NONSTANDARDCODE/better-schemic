@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- Re-exported symbols are part of the public surface. */
 /**
  * better-schemic — author SurrealDB schemas with Zod.
  *
@@ -17,6 +18,7 @@ import { Surql } from "./frag"
 import {
   FunctionDef,
   isParamRef,
+  param,
   ParamDef,
   paramProxy,
   type ParamRef,
@@ -240,6 +242,7 @@ export {
   defineAccess,
   defineAnalyzer,
   defineEvent,
+  defineFn,
   defineFunction,
   defineParam,
   defineSequence,
@@ -253,6 +256,7 @@ export {
   JwtAccessDef,
   NamespaceAccessDef,
   objectFieldsRegistry,
+  param,
   ParamDef,
   ParamRef,
   Range,

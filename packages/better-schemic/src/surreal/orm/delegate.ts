@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments, @typescript-eslint/no-unnecessary-type-parameters -- Delegate generics infer from the args literal; comments record the API contract. */
 /**
  * The per-model delegate — what `client.<key>` resolves to. This module owns the PUBLIC surface
  * (the typed {@link Delegate} interface, {@link ModelInfo} and the facade); the operation runtime
@@ -27,6 +28,7 @@ import type { DelegateOperation, OperationKind } from "./types/hooks"
 import type { QueryLogger } from "./types/logger"
 import type { PluginArgs, PluginList, PluginModelExtras, PluginState } from "./types/plugins"
 import type { AnyRelationDef, AnyTableDef, SchemaInput } from "./types/schema"
+import type { SearchArgs, SearchResult } from "./types/search"
 import type {
   AggregateArgs,
   AggregateShape,
@@ -65,10 +67,12 @@ import type {
   UpdateManyArgs,
   UpsertArgs,
   UpsertDeltaArgs,
+  UpsertDeltaManyArgs,
   UpsertDeltaResult,
   UpsertManyArgs,
   WrittenResult,
 } from "./types/write"
+import { createValidateOperations, type ValidateDelegate } from "./validate"
 import { createWriteOperations } from "./writes"
 
 /** What kind of model a delegate wraps. */
@@ -133,6 +137,8 @@ export type DelegateContext = {
   readonly pluginsEnabled?: boolean
   /** The delegate's plugin state (`$state`). */
   readonly pluginState?: PluginState
+  /** Request-scoped abort signal inherited by every operation (`client.withSignal`). */
+  readonly signal?: AbortSignal
 }
 
 /** Every delegate operation has a server-free preview on `delegate.$sql`. */
@@ -269,6 +275,13 @@ export type Delegate<
     args: A,
   ): UpdatedResult<TD, A, S>
   /**
+   * Hybrid search — fuse BM25, ANN and custom scorer rank lists with `search::rrf`/`linear`.
+   * Every value is bound; field/function identifiers come from the schema/code.
+   */
+  search<const A extends WithPluginArgs<SearchArgs<TD, S>, P, "search">>(
+    args: A,
+  ): SearchResult<TD, A>
+  /**
    * Update the record targeted by `where.id` or a single-field UNIQUE index — a miss resolves
    * `null` (`.throw()` for a guaranteed row), never creates. Modes: `merge` (default), `set`,
    * `content`, `replace`, `patch`; `unset` removes fields (a second statement when combined with
@@ -330,10 +343,16 @@ export type Delegate<
   upsertDelta(
     args: UpsertDeltaArgs<TD, S>,
   ): Promise<UpsertDeltaResult<TD, UpsertDeltaArgs<TD, S>, S>>
+  /** Upsert many rows with a per-row `{ before, after, delta }` in ONE atomic round-trip. */
+  upsertDeltaMany<const A extends WithPluginArgs<UpsertDeltaManyArgs<TD, S>, P, "upsertDeltaMany">>(
+    args: A,
+  ): Promise<BatchResult<UpsertDeltaResult<TD, UpsertDeltaArgs<TD, S>, S>>>
   /** Upsert some: with ids one `INSERT … ON DUPLICATE`; without, `conflict` resolves each row. */
   upsertMany<const A extends WithPluginArgs<UpsertManyArgs<TD>, P, "upsertMany">>(
     args: A,
   ): BatchWriteResult<TD, A, S>
+  /** Boundary validation with the table's own `s.*` schemas (no round-trip). */
+  readonly validate: ValidateDelegate<TD>
 }
 
 /** The extra surface a RELATION delegate (`relation`) exposes. */
@@ -402,6 +421,7 @@ export function createDelegate<TD extends AnyTableDef = AnyTableDef>(
       $withoutPlugins: () => build(state, false),
       $withState: (patch: PluginState) => build({ ...state, ...patch }, enabled),
       from: (anchor: unknown) => createGraphEntryPoint(meta, localCtx, anchor),
+      validate: createValidateOperations(meta, localCtx),
     }
     const pipeline = localCtx.pipeline
     if (pipeline && enabled) {

@@ -217,15 +217,17 @@ export function compileUpsert(
   const ret = readReturn(args.return, operation, ["after", "before", "diff", "none"], "after")
   const explicit = readOnMissing(args.onMissing, operation)
   const onMissing = explicit ?? "throw"
+  const mode = updateMode(args.mode, operation, "merge")
   const hasData = args.data !== undefined
   const hasCreate = args.create !== undefined
   const hasUpdate = args.update !== undefined
+  const hasPatches = mode === "patch" && args.patches !== undefined
   // Resolve the payload shape ONCE (like `upsertDelta`): `anyBranch` gates "which payload" guards.
   const anyBranch = hasCreate || hasUpdate
-  if (!hasData && !(hasCreate && hasUpdate)) {
+  if (!hasData && !hasPatches && !(hasCreate && hasUpdate)) {
     throw compileError(
       "ValidationError",
-      `${operation}: pass "data" (one payload for both branches) OR "create" + "update".`,
+      `${operation}: pass "data" (one payload for both branches), "create" + "update", or "patches" with mode "patch".`,
       { operation, table: meta.name },
     )
   }
@@ -244,11 +246,11 @@ export function compileUpsert(
     )
   }
 
-  const mode = updateMode(args.mode, operation, "merge")
-  if (mode === "patch") {
+  const target = resolveUpsertTarget(meta, args, operation)
+  if (mode === "patch" && (onMissing !== "throw" || target === undefined)) {
     throw compileError(
       "ValidationError",
-      `${operation}: mode "patch" is not part of upsert — use patch() or update({ mode: "patch" }).`,
+      `${operation}: mode "patch" needs an existing, uniquely targeted record (strict upsert with onMissing: "throw"). Use patch() for a create-or-update flow.`,
       { operation, table: meta.name },
     )
   }
@@ -256,7 +258,6 @@ export function compileUpsert(
   assertProjectable(proj, ret, operation, meta)
   const sel = selectMode(proj, ret, operation, meta)
   const selectExtras = sel ? { select: sel.proj.spec, selectMode: sel.mode } : {}
-  const target = resolveUpsertTarget(meta, args, operation)
 
   if (target === undefined) {
     assertTargetlessCreate(meta, operation, {
@@ -393,7 +394,10 @@ function compileStrictUpsert(
       { operation, table: meta.name },
     )
   }
-  const body = updateBody(meta, mode, args.data, binds, operation)
+  const body =
+    mode === "patch"
+      ? encodedBody("patch", patchOps(args.patches, operation), binds)
+      : updateBody(meta, mode, args.data, binds, operation)
   const tail = mutationTail(
     ret === "none" ? "after" : ret,
     args.timeout,
@@ -650,7 +654,7 @@ export function compileUpsertDelta(
   if (!hasData && !both) {
     throw compileError(
       "ValidationError",
-      `${operation}: pass "data" (one payload for both branches) OR "create" + "update".`,
+      `${operation}: pass "data" (one payload for both branches), "create" + "update", or "patches" with mode "patch".`,
       { operation, table: meta.name },
     )
   }

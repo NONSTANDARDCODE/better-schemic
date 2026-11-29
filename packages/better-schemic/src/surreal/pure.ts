@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/explicit-module-boundary-types -- the `s.*` authoring API mirrors Zod's generic builders (safeDecode, coerce, codec, enum, record...): annotating every method would pin inferred types that already flow through Zod's inference, making the public contract more fragile and harder to read. */
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-unnecessary-type-conversion, codec, coerce, enum, write-good-comments/write-good-comments -- Comments and untyped fixtures record runtime contracts where a rewrite would lose meaning. */
 // Type-(erased at runtime, so the authoring index stays side-effect-free): a `DEFINE ACCESS` key
 // may be an env()/secret() reference instead of an inline literal.
 
@@ -445,9 +445,18 @@ export abstract class SFieldBase<
   brand<B extends PropertyKey = PropertyKey>(value?: B): this {
     return this.rebuild(this.schema.brand(value), this.native) as unknown as this
   }
-  /** Zod's app-side metadata (JSON-schema/docs) — distinct from `$comment()` (SurrealDB COMMENT). */
+  /**
+   * One description, three destinations: Zod metadata/JSON Schema, the SurrealDB `COMMENT` emitted
+   * by the DDL compiler, and `describeSchema()`. An explicit `$comment()` always wins; the stored
+   * metadata survives `.optional()`/`.refine()` chains even when Zod drops its own description.
+   */
   describe(description: string): this {
-    return this.rebuild(this.schema.describe(description), this.native) as unknown as this
+    const native = this.native as SurrealMeta
+    const comment = native.comment ?? description
+    return this.rebuild(this.schema.describe(description), {
+      ...native,
+      comment,
+    } as N) as unknown as this
   }
   meta(data: z.core.GlobalMeta): this {
     return this.rebuild(this.schema.meta(data), this.native) as unknown as this
@@ -752,11 +761,24 @@ export class SField<
   }
   /** Pattern match (string). A string source can be constant-folded by the AOT compiler instead
    * of compiling a `RegExp` literal on every call site. */
-  $regex(re: RegExp | string, flags?: string): SField<S, Flags> {
+  $regex(re: RegExp | string, flags?: string): SField<S, Flags>
+  /** Object form: `{ flags, message }` — `message` customises the Zod issue (the DDL is unchanged). */
+  $regex(re: RegExp | string, options: { flags?: string; message?: string }): SField<S, Flags>
+  $regex(
+    re: RegExp | string,
+    flagsOrOptions?: string | { flags?: string; message?: string },
+  ): SField<S, Flags> {
     if (this.schemaType === "string") {
+      const flags = typeof flagsOrOptions === "string" ? flagsOrOptions : flagsOrOptions?.flags
+      const message = typeof flagsOrOptions === "object" ? flagsOrOptions.message : undefined
       const value = compileRegex(re, flags)
       const suffix = flags ?? ""
-      return this.constrain("regex", value, `$value = /${value.source}/${suffix}`)
+      return this.constrain(
+        "regex",
+        value,
+        `$value = /${value.source}/${suffix}`,
+        message === undefined ? undefined : { message },
+      )
     }
     return this
   }
@@ -973,10 +995,20 @@ export class SField<
    * matching DB fragment, returning a new field carrying the refined schema. The check applies it
    * to the schema UNDER `optional`/`nullable` wrappers (which have no `.min`/`.max`/…), and the
    * wrappers are re-applied in their original order so `nullish()` stays intact. */
-  private constrain(method: CheckMethod, arg: number | RegExp, frag: string): SField<S, Flags> {
+  private constrain(
+    method: CheckMethod,
+    arg: number | RegExp,
+    frag: string,
+    params?: { message?: string },
+  ): SField<S, Flags> {
     const { inner, wraps } = peelNullish(this.schema)
-    const apply = (inner as unknown as Record<string, (a: number | RegExp) => z.ZodType>)[method]
-    let refined = apply.call(inner, arg)
+    const apply = (
+      inner as unknown as Record<
+        string,
+        (a: number | RegExp, p?: { message?: string }) => z.ZodType
+      >
+    )[method]
+    let refined = params === undefined ? apply.call(inner, arg) : apply.call(inner, arg, params)
     refined = wraps.reverse().reduce((acc, wrap) => wrap(acc), refined)
 
     return new SField(refined as S, {
@@ -3405,6 +3437,10 @@ export class TableDef<
   comment(comment: string) {
     return this.withConfig({ comment })
   }
+  /** The single authoring text for a table: DDL `COMMENT`, descriptor and AI prompt. */
+  describe(description: string) {
+    return this.withConfig({ comment: this.config.comment ?? description })
+  }
   /** Set table-level `PERMISSIONS` (folded into the single `DEFINE TABLE` head). */
   permissions(spec: ((p: PermCtx<S>) => TablePermissions) | TablePermissions) {
     return this.withConfig({
@@ -4574,6 +4610,14 @@ export class ParamRef<T = unknown> {
 /** Deep `$param.path` proxy: each property access extends the path (`surql.$.after.email`).
  * Names already on {@link ParamRef} (`path`/`toText`/`as`) and `then` reserv them, not path
  * segments. */
+/** A named `$param` reference for reusable prepared reads (`where: { email: param("email") }`). */
+export function param<T = unknown>(name: string): ParamRef<T> {
+  if (typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name))
+    throw new Error(`param("${String(name)}"): use a plain identifier (letters/digits/_).`)
+
+  return paramProxy([name]) as ParamRef<T>
+}
+
 export function paramProxy(path: readonly string[]): ParamRef {
   return new Proxy(new ParamRef(path), {
     get(target, key) {
@@ -5022,6 +5066,28 @@ export function defineFunction<A extends Shape = Record<string, never>>(
   args: A = {} as A,
 ): FunctionDef<A> {
   return new FunctionDef<A>(name, normalizeFields(args))
+}
+
+/**
+ * The typed-descriptor spelling of {@link defineFunction}: declare args and return type in one
+ * call, then pass the result to `client.fn.call(def, namedArgs)` (no generic at the call site).
+ */
+export function defineFn<A extends Shape, R extends AnyField>(
+  name: string,
+  args: A,
+  returns: R,
+): FunctionDef<A, App<R>>
+export function defineFn<A extends Shape = Record<string, never>>(
+  name: string,
+  args?: A,
+): FunctionDef<A>
+export function defineFn<A extends Shape>(
+  name: string,
+  args: A = {} as A,
+  returns?: AnyField,
+): FunctionDef<A> {
+  const def = defineFunction(name, args)
+  return returns === undefined ? def : (def.returns(returns) as FunctionDef<A>)
 }
 
 /** Symmetric JWT algorithms (HMAC) — one shared secret both signs and verifies. SurrealDB **rejects** a

@@ -1,6 +1,7 @@
+/* eslint-disable write-good-comments/write-good-comments, @typescript-eslint/consistent-type-imports -- Comments record the compile-time graph callback contract. */
 import { BoundQuery, RecordId } from "surrealdb"
 
-import { fragOf } from "../pure"
+import { FRAGMENT, fragOf } from "../pure"
 import { isExpr, mkRef, toExpr } from "../surql/predicate"
 
 import { compileGraph, type GraphStep } from "./compiler/graph"
@@ -129,6 +130,30 @@ function stateOf(terminal: unknown): BuilderState {
     return (terminal as { readonly _state: BuilderState })._state
 
   return terminal as BuilderState
+}
+
+/**
+ * Compile a traversal callback into a BARE subquery fragment for use inside a read's `select`.
+ * The callback runs NOW (at compile time); nothing is stored on the returned result.
+ */
+export function graphFragment(
+  meta: ModelMeta,
+  ctx: DelegateContext,
+  anchor: unknown,
+  fn: (g: GraphBuilderApi) => unknown,
+  binds: import("./compiler/shared").Binds,
+  operation = "graph",
+): BoundQuery {
+  const builder = createBuilder(meta, ctx, anchor)
+  const terminal = fn(builder)
+  const state = stateOf(terminal ?? builder)
+  const compiled = compileGraph(meta, { index: ctx.index }, anchor, state, binds, operation)
+  // The callback may have lowered extra binds into a DIFFERENT map; merge anything it used.
+  // A FRAGMENT wrapper (not a BoundQuery) is spliced BARE by `renderValue`, so the subquery's own
+  // parentheses are the only ones emitted.
+  return {
+    [FRAGMENT]: () => new BoundQuery(`(${compiled.sql})`, { ...binds.vars }),
+  } as unknown as BoundQuery
 }
 
 function createBuilder(meta: ModelMeta, ctx: DelegateContext, anchor: unknown): GraphBuilderApi {
@@ -388,6 +413,7 @@ function finishGraph(
   // Graph reads use the prepared-read pipeline: hooks, per-call context, EXPLAIN, `.toSQL()` and
   // `compileOnly` all live there, not in this module.
   const prepared: PreparedRead = {
+    controls: {},
     decode,
     explain: false,
     meta: compiled.finalMeta,

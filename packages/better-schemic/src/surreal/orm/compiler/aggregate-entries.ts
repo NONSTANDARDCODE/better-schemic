@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record the split/fragment lowering contract. */
 /**
  * The `select` compilation SHARED by every combine lowering — the single place an
  * `combine({ select })` entry becomes SQL.
@@ -16,6 +17,7 @@ import type { ModelMeta } from "../meta"
 import type { AggregateArgs } from "./aggregate"
 import { assertAggregateOperand } from "./aggregate-operand"
 import { type ProjectedField, projectedFieldFor } from "./projection"
+import { SPLIT_ALIAS_PREFIX } from "./reserved"
 import { compileOrderBy } from "./select"
 import {
   type Binds,
@@ -246,10 +248,34 @@ export function compileAggregateSelect(
         )
       }
       const [op, operand] = ops[0]
+      if (isLowerableValue(operand)) {
+        // An expression operand (`{ sum: surql`quantity * price` }`). A bare path inside the
+        // fragment still goes through the SAME operand guard when it is a plain string-like path;
+        // a computed expression is honest about being evaluated by the server.
+        if (!isAggregator(op)) {
+          throw compileError(
+            "ValidationError",
+            `${operation}: select."${key}".${op} is not an aggregator (got ${op}).`,
+            { operation },
+          )
+        }
+        let expr = renderValue(operand, binds, binds.ctx())
+        if (columns.inner !== undefined) {
+          // `split`: the expression reads the SPLIT ROW, so it must be projected inside the inner
+          // subquery and aggregated from its reserved alias in the outer GROUP BY statement.
+          const alias = `${SPLIT_ALIAS_PREFIX}expr_${key}`
+          inners.push(`${expr} AS ${escapeIdent(alias)}`)
+          expr = escapeIdent(alias)
+        }
+        parts.push(`${aggregateCall(op, expr, operation)} AS ${escapeIdent(key)}`)
+        projectedKeys.add(key)
+        fields.push({ each: false, expr: key, out: [key], source: [key] })
+        return
+      }
       if (typeof operand !== "string" || !operand) {
         throw compileError(
           "ValidationError",
-          `${operation}: select."${key}".${op} must be a field path.`,
+          `${operation}: select."${key}".${op} must be a field path or a fragment.`,
           { operation },
         )
       }

@@ -12,7 +12,13 @@ import { s, table } from "../../../src/surreal"
 import type { Surql } from "../../../src/surreal/frag"
 import type { Client } from "../../../src/surreal/orm/client"
 import type { Delegate } from "../../../src/surreal/orm/delegate"
-import type { ExplainResult, SqlPreview, ThrowingResult } from "../../../src/surreal/orm/results"
+import type {
+  ExecutionControlsResult,
+  ExplainResult,
+  PreparedResult,
+  SqlPreview,
+  ThrowingResult,
+} from "../../../src/surreal/orm/results"
 import { schema } from "../../../src/surreal/orm/schema"
 import type {
   AggregateShape,
@@ -149,48 +155,60 @@ void describe("select — result shapes", () => {
 void describe("read envelopes", () => {
   void it("findMany is a lazy promise with .explain(); explain:true yields the plan", () => {
     assertType<
-      Promise<Row[]> & {
-        explain(): Promise<ExplainResult>
-        toSQL(): SqlPreview
-      },
+      Promise<Row[]> &
+        ExecutionControlsResult &
+        PreparedResult<Row[]> & {
+          at(index: number): Promise<Row | undefined>
+          explain(): Promise<ExplainResult>
+          toSQL(): SqlPreview
+          val(): Promise<Row | undefined>
+        },
       FindManyResult<U, Record<string, never>>
     >()
     assertType<
-      Promise<ExplainResult> & { toSQL(): SqlPreview },
+      Promise<ExplainResult> & ExecutionControlsResult & { toSQL(): SqlPreview },
       FindManyResult<U, { explain: true }>
     >()
   })
 
   void it("findFirst/findOne/findUnique are ThrowingResults with .explain()/.toSQL()", () => {
     assertType<
-      ThrowingResult<Row> & {
-        explain(): Promise<ExplainResult>
-        toSQL(): SqlPreview
-      },
+      ThrowingResult<Row> &
+        ExecutionControlsResult &
+        PreparedResult<Row> & {
+          explain(): Promise<ExplainResult>
+          toSQL(): SqlPreview
+        },
       FindOneResult<U, Record<string, never>>
     >()
     assertType<
-      ThrowingResult<Row> & {
-        explain(): Promise<ExplainResult>
-        toSQL(): SqlPreview
-      },
+      ThrowingResult<Row> &
+        ExecutionControlsResult &
+        PreparedResult<Row> & {
+          explain(): Promise<ExplainResult>
+          toSQL(): SqlPreview
+        },
       FindUniqueResult<U, { where: { id: "user:a" } }>
     >()
   })
 
   void it("count/exists/aggregate/paginate/cursor carry their payloads", () => {
     assertType<
-      Promise<number> & {
-        explain(): Promise<ExplainResult>
-        toSQL(): SqlPreview
-      },
+      Promise<number> &
+        ExecutionControlsResult &
+        PreparedResult<number> & {
+          explain(): Promise<ExplainResult>
+          toSQL(): SqlPreview
+        },
       ReadResult<number, Record<string, never>>
     >()
     assertType<
-      Promise<boolean> & {
-        explain(): Promise<ExplainResult>
-        toSQL(): SqlPreview
-      },
+      Promise<boolean> &
+        ExecutionControlsResult &
+        PreparedResult<boolean> & {
+          explain(): Promise<ExplainResult>
+          toSQL(): SqlPreview
+        },
       ReadResult<boolean, Record<string, never>>
     >()
     assertType<
@@ -283,11 +301,11 @@ void describe("read envelopes", () => {
 
   void it("explain: true flips count/exists to the plan (still previewable)", () => {
     assertType<
-      Promise<ExplainResult> & { toSQL(): SqlPreview },
+      Promise<ExplainResult> & ExecutionControlsResult & { toSQL(): SqlPreview },
       ReadResult<number, { explain: true }>
     >()
     assertType<
-      Promise<ExplainResult> & { toSQL(): SqlPreview },
+      Promise<ExplainResult> & ExecutionControlsResult & { toSQL(): SqlPreview },
       ReadResult<boolean, { explain: true }>
     >()
   })

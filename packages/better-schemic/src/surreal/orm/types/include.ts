@@ -27,7 +27,7 @@ import type {
   ManyLinkKeys,
 } from "./relations"
 import type { AnyTableDef, DefName, SchemaInput } from "./schema"
-import type { OrderByArg, SelectArg, SelectedShape, Simplify } from "./select"
+import type { OrderByInput, SelectArg, SelectedShape, Simplify } from "./select"
 import type { EdgeDirection, EdgeOperand, MaxDepth, Step, Where } from "./where"
 
 /** The app rows of a def union (`Record<string, unknown>` for unresolved/wildcard targets). */
@@ -53,10 +53,10 @@ type TargetSelected<T, Sel> = [T] extends [never]
 
 /** The `orderBy` arg over a target-def union (distributes). */
 type TargetOrderBy<T> = [T] extends [never]
-  ? OrderByArg<AnyTableDef>
+  ? OrderByInput<AnyTableDef>
   : T extends AnyTableDef
-    ? OrderByArg<T>
-    : OrderByArg<AnyTableDef>
+    ? OrderByInput<T>
+    : OrderByInput<AnyTableDef>
 
 // --- include arg ---------------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ export type EdgeIncludeOptions<E, Targets, S, D extends number> = {
   /** Edge records (`true` = whole edge). */
   edge?: true | { select?: SelectArg<E extends AnyTableDef ? E : AnyTableDef> }
   limit?: number
-  orderBy?: OrderByArg<E extends AnyTableDef ? E : AnyTableDef> | TargetOrderBy<Targets>
+  orderBy?: OrderByInput<E extends AnyTableDef ? E : AnyTableDef> | TargetOrderBy<Targets>
   /** Target projection shorthand. */
   select?: TargetSelectArg<Targets>
   start?: number
@@ -170,13 +170,17 @@ type LinkResultShape<Targets, V, S, D extends number, Many extends boolean> = Ma
 
 type LinkItemResult<Targets, V, S, D extends number> = V extends true
   ? AppOf<Targets>
-  : V extends { include: infer I }
-    ? WithIncludes<Targets, AppOf<Targets>, S, I, D>
-    : V extends { select: infer Sel }
-      ? TargetSelected<Targets, Sel>
-      : V extends { "*": true }
-        ? AppOf<Targets>
-        : AppOf<Targets>
+  : V extends { select: infer Sel }
+    ? V extends { include: infer I }
+      ? WithIncludes<Targets, TargetSelected<Targets, Sel>, S, I, D>
+      : TargetSelected<Targets, Sel>
+    : V extends { include: infer I }
+      ? WithIncludes<Targets, AppOf<Targets>, S, I, D>
+      : V extends { select: infer Sel }
+        ? TargetSelected<Targets, Sel>
+        : V extends { "*": true }
+          ? AppOf<Targets>
+          : AppOf<Targets>
 
 /** An edge include result — target records, edge records, or the `{ edge, target }` remount. */
 type EdgeResult<E, Targets, V> = V extends true

@@ -1,3 +1,4 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record the schema and SurrealSQL contracts where a rewrite would lose meaning. */
 /** True for object-like types, without the banned `object` keyword. */
 type IsObjectLike<V> = [V] extends [bigint | boolean | null | number | string | symbol | undefined]
   ? false
@@ -32,6 +33,7 @@ import type {
   TableAt,
 } from "./schema"
 import type { ResultOf, SelectArg } from "./select"
+import type { RetryOptions } from "./transaction"
 import type { WhereInput } from "./where"
 
 /** A value position in a write: the app value or a `surql` expression fragment. */
@@ -225,6 +227,14 @@ export type WriteMeta = {
   readonly context?: CallContext
   /** Hook/plugin metadata (consumed in M6). */
   readonly meta?: Record<string, unknown>
+  /** Client-side deadline (ms); not the SurrealQL `TIMEOUT` clause. */
+  readonly requestTimeout?: number
+  /** Replay a retryable failure (single statement or transaction only). */
+  readonly retry?: RetryOptions
+  /** Abandon the wait when this signal aborts. */
+  readonly signal?: AbortSignal
+  /** Opt out of PLUGIN validation for this call (codec checks still run). */
+  readonly validated?: boolean
 }
 
 // --- results -------------------------------------------------------------------------------------
@@ -423,8 +433,9 @@ export type UpsertArgs<TD extends AnyTableDef, S = SchemaInput> = {
    */
   data?: CreateData<TD> | UpdateData<TD>
   /** How the update branch rewrites (`merge` default). A target-less call is a plain create, so
-   *  an explicit `mode` there rejects it (it would have nothing to rewrite). */
-  readonly mode?: Exclude<UpdateMode, "patch">
+   *  an explicit `mode` there rejects it (it would have nothing to rewrite). `patch` rewrites an
+   *  EXISTING unique target with JSON Patch ops (strict upsert only). */
+  readonly mode?: UpdateMode
   /** `UPSERT t:id …`, or `CREATE …` on a target-less call. */
   readonly only?: boolean
   /**
@@ -435,6 +446,8 @@ export type UpsertArgs<TD extends AnyTableDef, S = SchemaInput> = {
    * - `"create"` — true upsert semantics (create the record when the target is absent).
    */
   readonly onMissing?: "create" | "throw"
+  /** JSON Patch operations — required when `mode: "patch"`. */
+  readonly patches?: readonly PatchOp[]
   readonly return?: WriteReturn
   readonly timeout?: number | string
   /** The update branch (with `create`). Requires `onMissing: "create"`. */
@@ -474,6 +487,15 @@ export type DeltaKey<T> = keyof T & string
  * });
  * ```
  */
+/** One atomic round-trip of per-row deltas (like `upsertDelta`, for many rows). */
+export type UpsertDeltaManyArgs<TD extends AnyTableDef, S = SchemaInput> = WriteMeta & {
+  /** One upsert-delta payload per row. */
+  readonly data: readonly UpsertDeltaArgs<TD, S>["data"][]
+  readonly onMissing?: "create" | "throw"
+  readonly return?: WriteReturn
+  readonly select?: SelectArg<TD>
+}
+
 export type UpsertDeltaArgs<TD extends AnyTableDef, S = SchemaInput> = {
   /** The create branch (with `update`; distinct payloads compile the LET/IF lowering). */
   create?: CreateData<TD>

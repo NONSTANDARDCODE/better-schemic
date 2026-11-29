@@ -573,6 +573,32 @@ cause #1 in the generic table helper).
 - ✅ **M20.13 consumer lint rules in the library** — `bunfig.toml` at the root with the consumer's ruleset, plugins and 9 overrides; `bun lint`/`bun run lint` green. 43 rules previously `off` were enabled (explicit typing, `unbound-method`, `only-throw-error`, `prefer-nullish-coalescing`, etc.); only the 12 the ruleset itself recommends leaving disabled for ORM remain `off`. ~43k violations fixed in src, tests and scripts (Prettier, type/import sort, regex `u`, comments, `any`/unsafe, `curly`, magic numbers), with justified inline disables only where refactoring would change behavior. `bun test` + `bun check` remain the behavior gate. `bun run knip` (root `knip.json`) is clean; CI and `land.ts` run lint + knip alongside build/typecheck/test.
 - ⏳ **M20.8 in-app validation** — measure `build:aot:explain-json`, `bun check` and `test:changed` in the consuming app after bumping the version; apply the migration to the new API (now without `scripts/generate.ts`, the `@` symlink, manual directives or direct `zod`).
 
+## M21 — ORM API improvements from the comparative review ✅
+
+Surface work driven by `docs/ORM-API-REVIEW.md` / `docs/ORM-API-SUGGESTIONS.md`. Live queries and
+reactive stores remain **out of scope** (see "Removed"). All items below are implemented and
+covered by `test/surreal/unit/orm-api-proposals.test.ts` and `test/surreal/types/orm-api-proposals.assert.ts`.
+
+- ✅ **M21.1 prepared reads** — `param(name)` + `.prepare(name?)` + `.execute(values)`; named values are merged into the compiled script's binds, so a read compiles once and replays with fresh `$name` values.
+- ✅ **M21.2 typed callbacks** — `where`/`select`/`orderBy` accept `(row) => …` using `FieldRef` refs; invoked at compile time, lowered to the SAME IR/SQL as the object form. `graph()` is available on the callback row, compiling a traversal into a subquery expression.
+- ✅ **M21.3 client controls** — `client.batch(...ops)` with a typed tuple in ONE atomic round-trip; `.signal()`/`.requestTimeout()`/`.retry()` on reads; `client.withSignal(signal)`. Added to `OrmSurface` and the `sc generate:orm` fixed members.
+- ✅ **M21.4 validation** — `delegate.validate.parse`/`safeParse` with `create`/`update`/`row` modes, all issues on `OrmError.issues`, and `validated: false` as a per-write opt-out of plugin validation (codec checks stay).
+- ✅ **M21.5 hybrid search** — `delegate.search()` / `defineSearch()` fuse BM25 (`search::score`), ANN (`<|k,ef|>`) and custom `fn::*` scorers with `search::rrf` or weighted `search::linear`; every value bound, identifiers from the schema. Catalog: `search.analyze`, `search.linear`, `vector::distance::knn` (SQL validated on SurrealDB 4.0.1).
+- ✅ **M21.6 write gaps** — `upsertDeltaMany`, `upsert({ mode: "patch" })` for strict targets, `aggregate` operand fragments (including `split`), `having` as an outer wrapper SELECT, `splitWhere` for elements, and `.$regex(re, { message })`.
+- ✅ **M21.7 small ergonomics** — nested `include` composes `select` + `include` at depth > 1, `orderBy` accepts a map/nested paths, `.val()`/`.at()` on read results, `defineFn`/`defineApi` descriptors, `findUnique` pins a unique target at the type level.
+
+## M22 — AI API ✅
+
+Provider-agnostic API for text-to-SurQL and tools. The application declares schema, descriptions,
+glossary, metrics, allowlist, policies and procedure specs; the ORM owns the prompt, guards, limits,
+retries, validation, idempotency and undo. Live queries/reactive stores remain out of scope.
+
+- ✅ **M22.1 description unification** — `.describe()` on fields and tables is the single text for Zod/JSON Schema, `COMMENT` in DDL, `describeSchema()` and the AI prompt; metadata survives wrappers and an explicit `$comment()` wins.
+- ✅ **M22.2 catalog** — `ai.context(schema, opts)` with `expose`, glossary, `lineage()`-validated metrics, enum/array grounding, example embeddings, stable `version` (schema hash) and `messages()` with the question always last.
+- ✅ **M22.3 guarded query** — `orm.ai.query()` with static single-SELECT/read-only/allowlist guards, `EXPLAIN`, policy-owned `LIMIT`/`TIMEOUT` injection, decoded rows and sanitized classified re-prompts; `ai.telemetry` observes every step.
+- ✅ **M22.4 tools** — `defineProcedure`/`ai.tool` derive JSON Schema from the schemic, strip unknown keys, normalize errors (`issues`, never SQL/stack), derive idempotency + undo, and project to OpenAI function calling and MCP tools; `ai.registry` and `ai.contextTools` complete the surface.
+- ✅ **M22.5 tests/docs** — `test/surreal/unit/orm-ai.test.ts`, `test/surreal/unit/orm-api-hardening.test.ts`, `test/surreal/types/orm-ai.assert.ts`, `docs/AI-API.md`.
+
 ## Removed (deliberate decision)
 
 In a slimming pass to free the ORM for large changes, the following were removed entirely:

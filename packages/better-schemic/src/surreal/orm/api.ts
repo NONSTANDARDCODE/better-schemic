@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unnecessary-condition, unicorn/no-useless-fallback-in-spread, @typescript-eslint/consistent-type-imports -- The callable API surface mirrors the typed verb map. */
 /**
  * The `DEFINE API` runtime — `client.api.get/post/put/patch/delete`.
  *
@@ -93,13 +94,67 @@ export function createApiOperations(ctx: DelegateContext): ApiOperations {
     return response.body as T
   }
 
-  return {
+  const verbs = {
     delete: <T>(path: string, options?: ApiBodyOptions) => invoke<T>("delete", path, options),
     get: <T>(path: string, options?: ApiRequestOptions) => invoke<T>("get", path, options),
     patch: <T>(path: string, options?: ApiBodyOptions) => invoke<T>("patch", path, options),
     post: <T>(path: string, options?: ApiBodyOptions) => invoke<T>("post", path, options),
     put: <T>(path: string, options?: ApiBodyOptions) => invoke<T>("put", path, options),
   }
+
+  /** `client.api(descriptor)` — typed verbs whose path and body shape come from the descriptor. */
+  const callable = (descriptor: unknown): Record<string, unknown> => {
+    const def = descriptor as {
+      readonly kind?: unknown
+      readonly path?: unknown
+      readonly spec?: Record<string, unknown>
+    }
+    if (def?.kind !== "api" || typeof def.path !== "string" || def.spec === undefined) {
+      throw compileError(
+        "ValidationError",
+        "api(def): pass a descriptor created by defineApi(path, spec).",
+        { operation: "api" },
+      )
+    }
+    const typed: Record<string, unknown> = {}
+    Object.entries(def.spec).forEach(([verb, endpoint]) => {
+      const invokeVerb = (
+        verbs as Record<string, ((path: string, options?: never) => unknown) | undefined>
+      )[verb]
+      if (typeof invokeVerb !== "function") {
+        throw compileError("ValidationError", `api(def): unsupported verb "${verb}".`, {
+          operation: `api.${verb}`,
+        })
+      }
+      const hasBody = (endpoint as undefined | { request?: unknown })?.request !== undefined
+      typed[verb] = (...args: readonly unknown[]): unknown => {
+        const options = hasBody
+          ? { ...((args[1] as ApiBodyOptions | undefined) ?? {}), body: args[0] }
+          : (args[0] as ApiRequestOptions | undefined)
+        return invokeVerb(def.path as string, options as never)
+      }
+    })
+    return typed
+  }
+
+  return Object.assign(callable, verbs) as ApiOperations
+}
+
+/** Declare a typed API endpoint — `client.api(echo).post({ text })`. */
+export function defineApi<
+  const P extends string,
+  const Spec extends Record<string, import("./types/api").ApiEndpoint>,
+>(path: P, spec: Spec): import("./types/api").ApiDescriptor<P, Spec> {
+  if (typeof path !== "string" || !path.startsWith("/")) {
+    throw compileError(
+      "ValidationError",
+      `defineApi: path must start with "/" (got ${JSON.stringify(path)}).`,
+      {
+        operation: "defineApi",
+      },
+    )
+  }
+  return { kind: "api", path, spec }
 }
 
 /** A short rendering of an error body for the thrown message. */

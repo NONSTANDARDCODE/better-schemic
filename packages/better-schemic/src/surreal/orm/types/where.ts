@@ -21,6 +21,8 @@
 import type { BoundQuery, Decimal, Duration, Geometry, RecordId } from "surrealdb"
 
 import type { App, ParamRef, Range } from "../../pure"
+import type { Expr, FieldRef } from "../../surql/predicate"
+import type { GraphBuilderApi } from "../graph"
 
 import type {
   AdjacentEdgeAliases,
@@ -169,6 +171,7 @@ export type ValueShorthand<T> =
               : never
           : NonNullish<T> | RecordId)
   | null
+  | ParamRef<T>
   | undefined
 
 /** A scalar value usable as a path shorthand (the path's family is unknown at authoring time). */
@@ -322,6 +325,17 @@ export type Where<TD extends AnyTableDef, S = SchemaInput, D extends number = Ma
   WherePaths &
   LogicalWhere<TD, S, D>
 
-/** What a read operation accepts as `where`: the filter object or a whole-clause fragment. */
+/** A row of typed field refs — a callback sees expressions, never runtime row values. */
+export type RowRefs<T> = { readonly [K in keyof T]: FieldRef<T[K]> } & {
+  /** Compile a graph traversal rooted at this row into a subquery expression. */
+  graph(fn: (g: GraphBuilderApi) => unknown): BoundQuery
+}
+
+/** Callback form of `where` — executed once at compile time, lowerable to the same IR. */
+export type WhereCallback<TD extends AnyTableDef, S = SchemaInput> = (
+  row: RowRefs<App<TD>>,
+) => Expr | Fragment | Where<TD, S>
+
+/** What a read operation accepts as `where`: object, callback or a whole-clause fragment. */
 export type WhereInput<TD extends AnyTableDef, S = SchemaInput> =
-  Fragment | ParamRef<boolean> | Where<TD, S>
+  Fragment | ParamRef<boolean> | Where<TD, S> | WhereCallback<TD, S>
