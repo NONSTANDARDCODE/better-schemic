@@ -56,4 +56,20 @@ describe("bundle purity — the authoring entry stays side-effect-free", () => {
     const sources = await bundledSources(path.join(PKG, "src/driver.ts"), "emitTable")
     expect(sources.some((p) => p.endsWith("/src/surreal/ddl.ts"))).toBe(true)
   })
+
+  test("importing `orm` pulls the neutral client but NOT the CLI kit (jiti/magicast/fs)", async () => {
+    const sources = await bundledSources(path.join(PKG, "src/orm/index.ts"), "orm")
+    const tooling = sources.filter((p) => p.includes("/src/core/cli-kit/"))
+    expect(tooling).toEqual([])
+    expect(sources.some((p) => p.endsWith("/src/core/client.ts"))).toBe(true)
+    const bundle = await Bun.build({
+      entrypoints: [path.join(PKG, "src/orm/index.ts")],
+      format: "esm",
+      packages: "external",
+      target: "node",
+    })
+    const code = bundle.success ? await bundle.outputs[0]?.text() : ""
+    expect(code).not.toContain("jiti")
+    expect(code).not.toContain("magicast")
+  })
 })
