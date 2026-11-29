@@ -18,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Changes
 
 ## [Unreleased]
 
+## [0.1.0-beta.8] - 2026-11-29
+
 ### Added
 - **Reproducible size/perf harnesses** (repo): `scripts/size-matrix.ts` (two bundlers × two dep modes × min/gzip/brotli, pack stats, cold imports, metafile), `scripts/perf-bench.ts` (1k/100k rows against a disposable SurrealDB 3.2.2), `scripts/perf-report.ts` and `scripts/verify-pack.ts` (clean-install check of all 25 published subpaths + CLI, asserting no sourcemaps ship). Baselines and before/after artifacts: `docs/perf/{BASELINE,BASELINE-PERF,SIZE-AFTER}.md` + JSON; consolidated numbers: `docs/perf/REPORT.md`.
 - **Perf/size/AOT worklog** (docs): `docs/perf/{PROGRESS,IDEAS,DECISIONS,ARCHITECTURE,SKILLS-REVIEW,AOT_MIGRATION}.md`.
