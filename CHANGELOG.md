@@ -38,6 +38,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Changes
 - **One CLI exit/error seam** (CLI): `cli/action.ts` owns `errMsg`, `stringify` and `exit`; `cli/index.ts` reuses them instead of keeping a second copy. The `--config`/`-c` spelling is shared by commander and the pre-parse argv scan.
 
 ### Fixed
+- **Authoring bundle: `surql` moved out of the root barrel** (runtime): `s`/`table` source bundles no longer evaluate the SDK tag machinery and the builtin fn catalog (592,843 → 581,153 bytes min, -2%, deps included). The public API is unchanged (`surql`/`Surql` are re-exported). Published `lib` size is unchanged because it is pre-bundled.
 - **Query logger redaction leak** (runtime/ORM): with `redact: true`, verbose preview rows and error messages were printed verbatim by all three renderers. They now emit `[redacted]`; stacks are suppressed while redacting. Found by new regression tests (red → green).
 
 ### Removed
