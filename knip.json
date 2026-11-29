@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["compile"],
   "ignoreDependencies": [
     "eslint-plugin-boundaries",
     "eslint-plugin-functional",
@@ -63,7 +64,12 @@
         "scripts/gen-examples-manifest-orm.ts",
         "scripts/manifest.ts",
         "scripts/tsgo.ts",
-        "scripts/type-assert.ts"
+        "scripts/type-assert.ts",
+        "scripts/size-matrix.ts",
+        "scripts/perf-bench.ts",
+        "scripts/perf-report.ts",
+        "scripts/verify-pack.ts",
+        "scripts/aot-measure.ts"
       ],
       "project": [
         "scripts/**/*.ts"

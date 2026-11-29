@@ -735,6 +735,32 @@ describe("tenantRls — plugin combinations", () => {
     expect(calls[0]?.sql).toContain("time::now()")
   })
 
+  test("softDelete + timestamps + tenantRls — tombstone update stays scoped and stamped", async () => {
+    const { client, calls } = clientOver([
+      tenantRls({ tenant: "user:abc" }),
+      timestamps(),
+      softDelete(),
+    ])
+    await client.customers.delete({ where: { id: "customer:1" } })
+    const sql = calls[0]?.sql ?? ""
+    expect(sql).toContain("UPDATE")
+    expect(sql).toContain("deletedAt")
+    expect(sql).toContain("tenant_id = ")
+    expect(String(scopeBind(calls[0]))).toBe("user:abc")
+    expect(sql).toContain("time::now()")
+  })
+
+  test("restoreById under tenant + timestamps unsets the tombstone in scope", async () => {
+    const { client, calls } = clientOver([
+      tenantRls({ tenant: "user:abc" }),
+      timestamps(),
+      softDelete(),
+    ])
+    await client.customers.restoreById("customer:1")
+    expect(calls[0]?.sql).toContain("UNSET deletedAt")
+    expect(calls[0]?.sql).toContain("tenant_id = ")
+  })
+
   test("plugin state is per delegate and namespaced under the plugin id", async () => {
     const { client } = scoped()
     const tenantDelegate = client.customers.$forTenant("user:xyz")

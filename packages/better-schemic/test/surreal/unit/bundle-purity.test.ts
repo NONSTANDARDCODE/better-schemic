@@ -56,4 +56,37 @@ describe("bundle purity — the authoring entry stays side-effect-free", () => {
     const sources = await bundledSources(path.join(PKG, "src/driver.ts"), "emitTable")
     expect(sources.some((p) => p.endsWith("/src/surreal/ddl.ts"))).toBe(true)
   })
+
+  test("importing `orm` pulls the neutral client but NOT the CLI kit (jiti/magicast/fs)", async () => {
+    const sources = await bundledSources(path.join(PKG, "src/orm/index.ts"), "orm")
+    const tooling = sources.filter((p) => p.includes("/src/core/cli-kit/"))
+    expect(tooling).toEqual([])
+    expect(sources.some((p) => p.endsWith("/src/core/client-base.ts"))).toBe(true)
+    expect(sources.some((p) => p.endsWith("/src/core/client.ts"))).toBe(false)
+    const bundle = await Bun.build({
+      entrypoints: [path.join(PKG, "src/orm/index.ts")],
+      format: "esm",
+      packages: "external",
+      target: "node",
+    })
+    const code = bundle.success ? await bundle.outputs[0]?.text() : ""
+    expect(code).not.toContain("jiti")
+    expect(code).not.toContain("magicast")
+
+    // The published build uses splitting: a shared chunk must not reintroduce the CLI kit.
+    const split = await Bun.build({
+      entrypoints: [path.join(PKG, "src/orm/index.ts")],
+      format: "esm",
+      packages: "external",
+      splitting: true,
+      target: "node",
+    })
+    const chunks = split.success
+      ? await Promise.all(split.outputs.map((output) => output.text()))
+      : []
+    const splitCode = chunks.join("\n")
+    expect(splitCode).not.toContain("jiti")
+    expect(splitCode).not.toContain("magicast")
+    expect(splitCode).not.toContain("cli-kit")
+  })
 })

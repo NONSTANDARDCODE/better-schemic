@@ -6,6 +6,16 @@
   "scripts": {
     "gen:examples": "bun run scripts/gen-examples-manifest.ts",
     "gen:examples:orm": "bun run scripts/gen-examples-manifest-orm.ts",
+    "size": "bun scripts/size-matrix.ts",
+    "perf": "bun scripts/perf-bench.ts",
+    "check:aot": "bun check --aot fixtures/aot-app/main.ts",
+    "test:aot": "bun test --aot packages/better-schemic/test/surreal/unit/orm-*.test.ts",
+    "compile:jit": "bun compile fixtures/aot-app/main.ts --no-aot --outfile /tmp/opencode/aot-jit",
+    "compile:aot": "bun compile fixtures/aot-app/main.ts --aot --outfile /tmp/opencode/aot-native",
+    "aot:explain": "bun compile --explain fixtures/aot-app/main.ts --outfile /tmp/opencode/aot-explain-bin",
+    "perf:report": "bun scripts/perf-report.ts",
+    "verify:pack": "bun scripts/verify-pack.ts",
+    "aot:measure": "bun scripts/aot-measure.ts",
     "skills-install": "bunx skills experimental_install",
     "lint": "bun lint --no-script --max-warnings 0",
     "knip": "bunx knip --no-progress"
@@ -16,6 +26,7 @@
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.6",
+    "esbuild": "0.28.2",
     "eslint-plugin-boundaries": "^7.4.4",
     "eslint-plugin-functional": "^10.0.1",
     "eslint-plugin-perfectionist": "^5.14.0",
@@ -23,6 +34,7 @@
     "eslint-plugin-unicorn": "^80.0.0",
     "eslint-plugin-write-good-comments": "^0.2.0",
     "fast-check": "^4.10.3",
-    "knip": "^6.48.0"
+    "knip": "^6.48.0",
+    "surrealdb": "2.2.2"
   }
 }
