@@ -4,10 +4,10 @@ Status: `proposed` → `tried` → `kept` | `discarded`. Always record the measu
 
 | # | Idea | Status | Number | Reason / next step |
 |---|---|---|---|---|
-| I1 | Publish without sourcemaps (or in a separate package) | proposed | tarball 4.47 → 1.6 MiB measured locally from the packed tarball; unpacked 17.5 → 7.2 MiB | Biggest single packaging win. Decide whether stack traces are a product contract. |
-| I2 | `splitting: true` in `scripts/build.ts` | proposed | JS 3.47 → 0.83 MiB (-76%) in a local `Bun.build` experiment; 25 entries → 53 files (28 shared chunks) | Must prove bins + `exports` still work and re-run `bundle-purity` on the packed artifact. |
+| I1 | Exclude sourcemaps from the published tarball | **kept** | tarball 4.47 → 1.55 MiB (-65%), unpacked 17.5 → 6.3 MiB; with splitting also applied: 0.92 MiB / 3.57 MiB | Maps still generated locally; `files` uses `"!lib/**/*.map"`. Zero behavior change. |
+| I2 | `splitting: true` in `scripts/build.ts` | **kept** | JS 3.47 → 0.88 MiB (-75%); authoring `s`/`table` gzip 17.7 → 12.5 KiB (-29%), ORM 89.8 → 86.9 KiB (-3%); CLI `--help` works; 25 entries → 53 files | Shared chunks; packed fixture still to be verified. |
 | I3 | Separate CLI package (self-contained bin) | proposed | CLI entry 395 KiB JS + 1.21 MiB map; `commander` + `magicast` are CLI-only | Breaking change to package layout; keep as late opt-in, not in this branch. |
-| I4 | ORM imports `../core` barrel → import `../core/client` directly | proposed | not measured yet | Explore agent found `src/surreal/orm/client.ts:14` pulls jiti/fs/magicast tooling into ORM bundles. Prime size + AOT target. |
+| I4 | ORM imports `../core` barrel → import `../core/client` directly | **kept** | ORM ext gzip 89.8 → 86.9 KiB (-3%); jiti/magicast/cli-kit strings gone from `lib/orm/index.js` | New bundle-purity regression test. |
 | I5 | Correct `sideEffects`: add `src/surreal/orm/client.ts` (`asyncDisposable` on prototype) | proposed | not measured yet | Correctness first; may retain more code — measure. |
 | I6 | Eager `fn` catalog (493 lines of factory calls at import) | proposed | not measured yet | `fn` is imported by authoring; lazy accessor could cut cold import, but changes object identity/keys. Only if measured ≥1% size or ≥3% cold import. |
 | I7 | `export * as z from "zod"` in root barrel | proposed | not measured yet | Hypothesis for the ~68 kB common floor in every export; try named re-exports / `zod/mini` opt-in subpath with parity tests. |

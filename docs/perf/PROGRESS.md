@@ -11,9 +11,11 @@ Branch: `perf/size-aot-tests` (from `main` @ `36f4303`). No push to `main`, no p
       library; create local `bundle-size-library` skill with the measured procedure.
 - [x] Baseline gate green: typecheck 452 files (88.64s); 2309 tests / 141 files (14.04s); lint 375 files (38.32s); knip 0 errors (17 configuration hints). Logs: `/tmp/opencode/gate-{typecheck,test,lint,knip}.log`.
 - [x] Architecture map from the explore agent (see `ARCHITECTURE.md` next commit). Key findings: authoring barrel is clean, ORM pulls the neutral core barrel (incl. cli-kit) via `src/surreal/orm/client.ts:14`; two top-level side effects (`registerDriver`, `asyncDisposable`); `fn` catalog allocated eagerly.
-- [ ] Baseline size matrix (Fase 1A) + cold import timings → `BASELINE.md`.
-- [ ] Baseline perf harness (Fase 1B) with disposable SurrealDB.
+- [x] `scripts/size-matrix.ts` (esbuild + Bun.build, deps included/external, min/gzip/brotli, pack stats, cold imports, metafile) → `BASELINE.md` + `size-baseline.json`. Baseline: 4.47 MiB tarball / 17.5 MiB unpacked / 421 files; ~132.5 KiB gzip for every authoring export, 205 KiB gzip for ORM.
+- [x] `scripts/perf-bench.ts` written; disposable SurrealDB v3.2.2 in Docker on `ws://127.0.0.1:18000` (SDK 2.x cannot create ORM SQL against v2.2.2 — `type::record(s"t", …)` is 3.x syntax; documented).
+- [ ] Baseline perf numbers → `BASELINE-PERF.md` (harness running).
 - [ ] Baseline coverage + mutation score (Fase 1C).
+- [x] Fase 2 first changes staged (not yet measured post-change): published tarball excludes sourcemaps; `splitting: true`; ORM imports `core/client` directly.
 
 ## Decisions log (short)
 
