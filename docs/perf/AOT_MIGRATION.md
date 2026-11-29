@@ -30,7 +30,11 @@
 - `bun run --aot fixtures/aot-app/main.ts`: runs successfully; emits the same deterministic
   `{"deleted":1,"rows":1,...}` as JIT (the `cpuMs`/`rssKb` fields are expected to differ).
 - `bun compile --aot` and `bun compile --no-aot`: both succeed. Build id `78d45963e18e0e1797db6b37b7c54577`.
-- `bun test --aot packages/better-schemic/test/surreal/unit/orm-*.test.ts`: **1253 pass / 0 fail**, 4149 expects across 57 ORM files (405 ms). No known ORM-specific divergences; the only mode-sensitive fields in the fixture are `cpuMs`/`rssKb`, which are expected to differ.
+- `bun test --aot packages/better-schemic/test/surreal/unit/orm-*.test.ts`: **1253 pass / 0 fail**, 4149 expects across 57 ORM files (405 ms). No ORM-specific divergences; the only mode-sensitive fields in the fixture are `cpuMs`/`rssKb`, which are expected to differ.
+- `bun test --aot` (full suite): **2331 pass / 2 fail** (17.19s). Both failures are known compiler divergences, green under plain `bun test` and **not** changed/weakened here:
+  1. `cli generate` — `sc compile` via jiti cannot load generated config files from disk under AOT (`TS100064`-class dynamic `import()`; documented in Annex A4 of the playbook).
+  2. `seed (folder of named scripts)` — `with { type: "text" }` imports are rejected by `bun test --aot` (`TS100159`).
+  Recommended AOT gate for consumers: `bun check --aot` + the ORM subset (`bun run test:aot`); keep CLI/config/asset-loader suites on plain `bun test`.
 
 ## `bun compile --library` / `aot` export condition (known limitation)
 

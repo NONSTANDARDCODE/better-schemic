@@ -36,7 +36,7 @@ Filled after each commit; see `BASELINE.md` and `REPORT.md`.
 - `bun test`: **2333 pass / 0 fail**, 17,736 expects, 143 files (6.65s) — +24 vs the 2309-test baseline.
 - `bun lint --no-script --max-warnings 0`: 385 files, 0 problems (34.82s).
 - `bun run knip`: exit 0 (configuration hints only).
-- `bun test --aot` (ORM subset): 1253 pass / 0 fail, 4149 expects, 57 files.
+- `bun test --aot` (ORM subset): 1253 pass / 0 fail, 4149 expects, 57 files. Full `bun test --aot`: 2331 pass / 2 fail — jiti config loading and `with { type: "text" }` imports (both green under plain `bun test`); documented in `AOT_MIGRATION.md`, no tests weakened.
 - `bun run verify:pack`: all 25 published subpaths + CLI bin import/run from a clean npm install.
 - `bun run perf`: 1k/100k rows on the live-detected SurrealDB 3.2.2; mutating scenarios reseed per iteration.
 
