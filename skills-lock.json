@@ -1,6 +1,11 @@
 {
   "version": 2,
   "skills": {
+    "bundle-size-library": {
+      "source": "./docs/perf/skills/bundle-size-library",
+      "sourceType": "local",
+      "computedHash": "28e323a4084baf2160fc359ee7a7fb0d73c6eecca6b045eb048522a9c6215a6e"
+    },
     "surrealdb-cli": {
       "source": "surrealdb/agent-skills",
       "commit": "c8dc9ab87750a57a39c18d28d09e7fb2a90bfff6",

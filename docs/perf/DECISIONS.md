@@ -1,0 +1,11 @@
+# Decisions — ambiguous choices made autonomously
+
+| # | Question | Decision | Rationale / reversal |
+|---|---|---|---|
+| D1 | Which branch? | `perf/size-aot-tests`, created from `main` @ `36f4303`; never push to `main`, never publish, never bump. | User's protocol. |
+| D2 | Install third-party bundle skills? | No. Read all candidates in full; they target Metro/Rspack apps. Created `bundle-size-library` under `docs/perf/skills/` and registered it in `skills-lock.json` (`source: "."`, `sourceType: "local"`). `skills experimental_install --dry-run` resolves it correctly. | See `SKILLS-REVIEW.md`. |
+| D3 | Turn `surrealdb` / `zod` into peers to shrink Bundlephobia? | No. Keep the single-copy dependency promise. Attack reachable code instead. | Reversible later as a breaking change if numbers justify it; needs a migration guide. |
+| D4 | Weaken or delete failing tests? | Never. A failing test after a change is a bug in the change. | User's protocol. |
+| D5 | Benchmark database? | Disposable in-memory/embedded SurrealDB only; no `.env` credentials or real URLs. | User's protocol. |
+| D6 | Accept a size regression for AOT or perf? | Report both numbers; keep the default that preserves zero behavior/API change, expose the faster/bigger path as opt-in. | User's priority order. |
+| D7 | Baseline gate status | Green before any change: typecheck 452 files / 88.64s; 2309 tests / 141 files / 17620 expects / 14.04s; lint 375 files / 38.32s; knip 0 errors (17 configuration hints only). | Recorded in `/tmp/opencode/gate-*.log`, reproducible with the command block in `PROGRESS.md`. |
