@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     packages: config.bundleDependencies ? "bundle" : "external",
     root: nodePath.join(pkgDir, "src"),
     sourcemap: (config.sourcemap ?? true) ? "linked" : "none",
-    // Shared modules become chunks instead of being duplicated in every entry. Each published
+    // Shared modules become chunks instead of copying them into every entry. Each published
     // subpath stays a thin ESM entry, so consumers can tree-shake and the AOT compiler sees one
     // copy of each module.
     splitting: true,

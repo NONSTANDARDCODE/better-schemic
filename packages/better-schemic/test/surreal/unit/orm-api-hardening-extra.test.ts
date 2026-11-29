@@ -1,7 +1,9 @@
+/* eslint-disable functional/no-loop-statements, @typescript-eslint/no-magic-numbers, @typescript-eslint/explicit-function-return-type -- the catalog under test is a table of HTTP status literals; the loops assert each row; mock methods mirror untyped SDK shapes. */
 // Behavioral goldens for API edges that had no dedicated test: the full error catalog, empty
 // operands, deep logical nesting, identifier injection, connection lifecycle and raw query.
 import { describe, expect, test } from "bun:test"
 
+import { buildClient, orm } from "../../../src/surreal/orm/client"
 import { createBinds } from "../../../src/surreal/orm/compiler/shared"
 import { compileWhere } from "../../../src/surreal/orm/compiler/where"
 import {
@@ -10,7 +12,6 @@ import {
   type OrmErrorCode,
 } from "../../../src/surreal/orm/errors"
 import { terminate } from "../../../src/surreal/orm/execute"
-import { buildClient, orm } from "../../../src/surreal/orm/client"
 import { buildSchemaIndex, schema } from "../../../src/surreal/orm/schema"
 import { s, table } from "../../../src/surreal/pure"
 import { required } from "../../required"
@@ -97,7 +98,7 @@ describe("where compiler — empty operands and deep nesting", () => {
   })
 
   test("large in arrays stay bound, never interpolated", () => {
-    const values = Array.from({ length: 5_000 }, (_, i) => `u${i}`)
+    const values = Array.from({ length: 5000 }, (_, i) => `u${i}`)
     const out = compile({ name: { in: values } })
     expect(out.sql).toBe("name IN $p0")
     expect(out.vars.p0).toEqual(values)
@@ -152,7 +153,9 @@ describe("connection lifecycle and raw query", () => {
       },
     }
     const client = orm(conn as never, { schema: schemaDef })
-    const rows = await client.query<{ slug: string }[]>("SELECT * FROM user WHERE id = $id", { id: 1 })
+    const rows = await client.query<{ slug: string }>("SELECT * FROM user WHERE id = $id", {
+      id: 1,
+    })
     expect(rows).toEqual([{ slug: "a" }])
     expect(captured).toEqual({ id: 1 })
   })

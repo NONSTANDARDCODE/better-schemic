@@ -1,4 +1,4 @@
-/* eslint-disable perfectionist/sort-objects, @typescript-eslint/no-magic-numbers, @typescript-eslint/require-await, @typescript-eslint/explicit-function-return-type -- Object key order mirrors expected serialized output and must stay as authored. Literal values are intentional test data and must stay as authored. Mock methods match async interfaces without awaiting. test callbacks: types inferred by the assertion helpers; annotating each one would add noise with no value. */
+/* eslint-disable functional/no-loop-statements, perfectionist/sort-objects, @typescript-eslint/no-magic-numbers, @typescript-eslint/require-await, @typescript-eslint/explicit-function-return-type -- Sequential verb assertions share one spy; loop avoids four copies of the fixture. Object key order mirrors expected serialized output and must stay as authored. Literal values are intentional test data and must stay as authored. Mock methods match async interfaces without awaiting. test callbacks: types inferred by the assertion helpers; annotating each one would add noise with no value. */
 // M5.2 — `api`/`auth`/admin: the `DEFINE API` envelope unwrap + status error, the auth passthrough
 // (and the record-session mapping), and `info`/`version`/`ping`/`export`/`import`. Offline.
 import { describe, expect, test } from "bun:test"
@@ -63,6 +63,35 @@ describe("api", () => {
     expect(body).toEqual([{ id: "a:1" }])
     expect(record.query).toEqual({ limit: "10" })
     expect(record.headers).toEqual({ "accept-language": "pt-BR" })
+  })
+
+  test("post/put/patch/delete forward body and unwrap the envelope", async () => {
+    const seen: { body?: unknown; verb: string }[] = []
+    const { conn } = fakeConn()
+    Object.assign(conn, {
+      api: () =>
+        Object.fromEntries(
+          ["delete", "get", "patch", "post", "put"].map((verb) => [
+            verb,
+            (path: string, body?: unknown) => {
+              seen.push({ body, verb })
+              return apiPromise(
+                { body: { ok: verb, path }, status: 200 },
+                { headers: {}, query: {} },
+              )
+            },
+          ]),
+        ),
+    })
+    const client = orm(conn, { schema: schemaDef })
+    for (const verb of ["post", "put", "patch", "delete"] as const) {
+      const body = await client.api[verb]<{ ok: string; path: string }>("/items", {
+        body: { v: verb },
+      })
+      expect(body.ok).toBe(verb)
+      expect(body.path).toBe("/items")
+      expect(seen.at(-1)).toEqual({ body: { v: verb }, verb })
+    }
   })
 
   test("a >=400 status throws with the HTTP status and the body", async () => {

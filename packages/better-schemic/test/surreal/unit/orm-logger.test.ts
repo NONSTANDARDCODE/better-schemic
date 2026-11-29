@@ -435,11 +435,11 @@ describe("pretty rendering", () => {
   })
 
   test("redact masks secret-bearing error messages", () => {
-    for (const format of ["pretty", "compact", "json"] as const) {
+    ;(["pretty", "compact", "json"] as const).forEach((format) => {
       const c = capture({ colors: false, format, redact: true })
       c.logger.emit(event({ error: new Error("bad token=abc123") }))
       expect(c.out()).not.toContain("abc123")
-    }
+    })
   })
 
   test("errors render with code, message and an optional stack", () => {
