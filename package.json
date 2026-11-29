@@ -17,7 +17,7 @@
     "verify:pack": "bun scripts/verify-pack.ts",
     "aot:measure": "bun scripts/aot-measure.ts",
     "skills-install": "bunx skills experimental_install",
-    "lint": "bun lint --no-script --max-warnings 0",
+    "lint": "bun lint --fix --max-warnings 0",
     "knip": "bunx knip --no-progress"
   },
   "dependencies": {
