@@ -1,12 +1,12 @@
 # Size baseline (reproducible)
 
-Generated 2026-11-29T15:55:14.830Z with Bun 1.4.6 / esbuild 0.28.2.
+Generated 2026-11-29T17:04:12.738Z with Bun 1.4.6 / esbuild 0.28.2.
 Re-run: `bun scripts/size-matrix.ts`. Every row is a one-line bundler entry importing one export.
 
 ## Published package
 
-npm pack: **940.0 KiB** tarball, **3656.5 KiB** unpacked, 454 files.
-By extension: .ts 2710.2 KiB · .js 898.2 KiB · .md 40.8 KiB · .json 6.3 KiB · other 1.0 KiB.
+npm pack: **940.0 KiB** tarball, **3658.0 KiB** unpacked, 457 files.
+By extension: .ts 2711.3 KiB · .js 898.5 KiB · .md 40.8 KiB · .json 6.3 KiB · other 1.0 KiB.
 
 ## Per-export matrix
 
@@ -74,12 +74,12 @@ By extension: .ts 2710.2 KiB · .js 898.2 KiB · .md 40.8 KiB · .json 6.3 KiB �
 
 | Fixture | incl gzip | ext gzip | cold import (median of 20) |
 | --- | ---: | ---: | ---: |
-| schema-only | 127.3 KiB | 12.5 KiB | 60 ms |
-| orm-full | 201.8 KiB | 86.9 KiB | 84 ms |
-| orm+plugins | 202.8 KiB | 88.0 KiB | 71 ms |
-| connection | 242.1 KiB | 89.1 KiB | 8 ms |
-| config | 2.2 KiB | 2.2 KiB | 8 ms |
-| cli | 230.7 KiB | 70.0 KiB | 96 ms |
+| schema-only | 127.3 KiB | 12.5 KiB | 180 ms |
+| orm-full | 201.8 KiB | 87.0 KiB | 162 ms |
+| orm+plugins | 202.8 KiB | 88.0 KiB | 200 ms |
+| connection | 242.1 KiB | 89.1 KiB | 21 ms |
+| config | 2.2 KiB | 2.2 KiB | 21 ms |
+| cli | 230.7 KiB | 70.0 KiB | 277 ms |
 
 ## Metafile — why the light exports are not light
 

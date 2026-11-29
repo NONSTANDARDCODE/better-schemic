@@ -609,7 +609,7 @@ Priority order: zero behavior/API regression → tests → size → Bun AOT → 
 - ✅ **M23.3 ORM bundle diet** — ORM imports `core/client` instead of the neutral core barrel; no jiti/magicast/cli-kit in ORM bundles.
 - ✅ **M23.4 logger redaction fix** — verbose preview rows and error messages now honor `redact`, with red/green regression tests.
 - ✅ **M23.5 hardening tests** — 16 new behavioral goldens (error catalog, empty/large operands, deep logical nesting, escaped identifiers, API verbs, plugin triples, lifecycle).
-- ✅ **M23.6 Bun AOT** — `fixtures/aot-app/` runs under `bun run --aot`, `bun compile --aot` and `--no-aot`; differential output is identical. AOT binary: 56.2 ms wall / 33,664 KB RSS vs 164.0 ms / 47,504 KB for source JIT (regenerate with `bun scripts/aot-measure.ts`). `bun check --aot` clean with TS100058 warnings documented. `bun test --aot`: 1246 ORM tests pass / 0 fail.
+- ✅ **M23.6 Bun AOT** — `fixtures/aot-app/` runs under `bun run --aot`, `bun compile --aot` and `--no-aot`; differential output is identical. AOT binary: 56.2 ms wall / 33,664 KB RSS vs 164.0 ms / 47,504 KB for source JIT (regenerate with `bun scripts/aot-measure.ts`). `bun check --aot` clean with TS100058 warnings documented. `bun test --aot`: 1253 ORM tests pass / 0 fail.
 - ⏳ **M23.7 rounds** — re-measure and re-read the diff; add more tests and hot-path AOT typing where measured gains justify it.
 
 ## Removed (deliberate decision)

@@ -10,9 +10,9 @@ with `bun scripts/size-matrix.ts --out=after`. Perf: `bun scripts/perf-bench.ts`
 | | Before | After |
 | --- | ---: | ---: |
 | npm pack tarball | 1589.6 KiB | 940.0 KiB |
-| unpacked | 6458.9 KiB | 3656.5 KiB |
-| files | 426 | 454 |
-| published JS | 3700.6 KiB | 898.2 KiB |
+| unpacked | 6458.9 KiB | 3658.0 KiB |
+| files | 426 | 457 |
+| published JS | 3700.6 KiB | 898.5 KiB |
 
 The `before` artifact in the two JSON files already excludes sourcemaps (1.55 MiB tarball); the
 original published baseline was **4.47 MiB tarball / 17.5 MiB unpacked / 421 files**.
@@ -87,12 +87,12 @@ One-line entry per export. `included` bundles Zod/SDK (comparable to Bundlephobi
 
 | Fixture | before incl / ext | after incl / ext | cold import before → after |
 | --- | ---: | ---: | ---: |
-| schema-only | 132.5 KiB / 17.8 KiB | 127.3 KiB / 12.5 KiB | 70 → 60 ms |
-| orm-full | 205.0 KiB / 89.8 KiB | 201.8 KiB / 86.9 KiB | 85 → 84 ms |
-| orm+plugins | 224.0 KiB / 109.1 KiB | 202.8 KiB / 88.0 KiB | 90 → 71 ms |
-| connection | 240.2 KiB / 90.8 KiB | 242.1 KiB / 89.1 KiB | 83 → 8 ms |
-| config | 199.6 KiB / 84.7 KiB | 2.2 KiB / 2.2 KiB | 85 → 8 ms |
-| cli | 231.7 KiB / 71.2 KiB | 230.7 KiB / 70.0 KiB | 102 → 96 ms |
+| schema-only | 132.5 KiB / 17.8 KiB | 127.3 KiB / 12.5 KiB | 70 → 180 ms |
+| orm-full | 205.0 KiB / 89.8 KiB | 201.8 KiB / 87.0 KiB | 85 → 162 ms |
+| orm+plugins | 224.0 KiB / 109.1 KiB | 202.8 KiB / 88.0 KiB | 90 → 200 ms |
+| connection | 240.2 KiB / 90.8 KiB | 242.1 KiB / 89.1 KiB | 83 → 21 ms |
+| config | 199.6 KiB / 84.7 KiB | 2.2 KiB / 2.2 KiB | 85 → 21 ms |
+| cli | 231.7 KiB / 71.2 KiB | 230.7 KiB / 70.0 KiB | 102 → 277 ms |
 
 ## ORM runtime (disposable SurrealDB 3.2.2, 1k/100k rows)
 
@@ -118,7 +118,7 @@ One-line entry per export. `included` bundles Zod/SDK (comparable to Bundlephobi
 | compile --no-aot (binary) | 124.4 | 85802 | 39592 |
 | compile --aot (binary) | 56.2 | 15609 | 33664 |
 
-AOT binary 81 MiB vs `compile --no-aot` 152 MiB. Differential output `deleted/rows` identical.
+AOT binary 80.3 MiB vs `compile --no-aot` 151.6 MiB. Differential output `deleted/rows` identical.
 
 ## Tests and risks
 

@@ -14,6 +14,7 @@ type SizeFile = {
   realistic: Consumer[]
 }
 type AotResult = {
+  binaryBytes?: number
   cpuMs: number
   deleted: unknown
   mode: string
@@ -32,6 +33,10 @@ async function parseAot(file: string): Promise<AotResult[]> {
 
 function kib(n: number): string {
   return `${(n / 1024).toFixed(1)} KiB`
+}
+
+function mib(n: number): string {
+  return `${(n / 1_048_576).toFixed(1)} MiB`
 }
 
 const before = await parseSize("size-baseline.json")
@@ -113,7 +118,7 @@ for (const row of aot)
   lines.push(`| ${row.mode} | ${row.wallMs.toFixed(1)} | ${row.cpuMs} | ${row.rssKb} |`)
 lines.push(
   "",
-  "AOT binary 81 MiB vs `compile --no-aot` 152 MiB. Differential output `deleted/rows` identical.",
+  `AOT binary ${mib(aot.find((r) => r.mode.includes("compile --aot"))?.binaryBytes ?? 0)} vs \`compile --no-aot\` ${mib(aot.find((r) => r.mode.includes("--no-aot"))?.binaryBytes ?? 0)}. Differential output \`deleted/rows\` identical.`,
   "",
   "## Tests and risks",
   "",

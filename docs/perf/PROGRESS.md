@@ -29,3 +29,22 @@ Branch: `perf/size-aot-tests` (from `main` @ `36f4303`). No push to `main`, no p
 ## Metrics
 
 Filled after each commit; see `BASELINE.md` and `REPORT.md`.
+
+## Final gate (after the review fixes)
+
+- `bun check`: 460 files, 0 errors (154.52s).
+- `bun test`: **2333 pass / 0 fail**, 17,736 expects, 143 files (6.65s) — +24 vs the 2309-test baseline.
+- `bun lint --no-script --max-warnings 0`: 385 files, 0 problems (34.82s).
+- `bun run knip`: exit 0 (configuration hints only).
+- `bun test --aot` (ORM subset): 1253 pass / 0 fail, 4149 expects, 57 files.
+- `bun run verify:pack`: all 25 published subpaths + CLI bin import/run from a clean npm install.
+- `bun run perf`: 1k/100k rows on the live-detected SurrealDB 3.2.2; mutating scenarios reseed per iteration.
+
+## Round 3 — adversarial review fixes (accepted)
+
+An independent review found: the ORM still reached `cli-kit` through `core/client.ts` (fixed with
+`core/client-base`), AOT numbers lacked a committed generator (`scripts/aot-measure.ts`), the perf
+harness drifted with accumulated rows (reseed added; `update(age)` changed from 18.566 ms to
+0.592 ms — a measurement correction, **not** a code optimization), the all-chunk `sideEffects`
+wildcard cost +30% gzip on `s`/`table` (narrowed to the one registration chunk), and doc/test-count
+drift. All fixed and re-measured; see `REPORT.md`.

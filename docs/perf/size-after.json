@@ -1599,7 +1599,7 @@
       "subpath": "."
     }
   ],
-  "generatedAt": "2026-11-29T15:55:14.830Z",
+  "generatedAt": "2026-11-29T17:04:12.738Z",
   "metafiles": {
     "s": [
       {
@@ -1670,17 +1670,17 @@
     "byExt": {
       "other": 1072,
       ".md": 41769,
-      ".ts": 2775288,
-      ".js": 919735,
-      ".json": 6420
+      ".ts": 2776395,
+      ".js": 920086,
+      ".json": 6419
     },
-    "files": 454,
-    "tarball": 962576,
-    "unpacked": 3744284
+    "files": 457,
+    "tarball": 962582,
+    "unpacked": 3745741
   },
   "realistic": [
     {
-      "coldImportMs": 60,
+      "coldImportMs": 180,
       "external": {
         "brotli": 11490,
         "gzip": 12810,
@@ -1694,63 +1694,63 @@
       "name": "schema-only"
     },
     {
-      "coldImportMs": 84,
+      "coldImportMs": 162,
       "external": {
-        "brotli": 75714,
-        "gzip": 89034,
-        "min": 286252
+        "brotli": 75791,
+        "gzip": 89047,
+        "min": 286274
       },
       "included": {
-        "brotli": 171240,
-        "gzip": 206690,
-        "min": 823567
+        "brotli": 171269,
+        "gzip": 206686,
+        "min": 823589
       },
       "name": "orm-full"
     },
     {
-      "coldImportMs": 71,
+      "coldImportMs": 200,
       "external": {
-        "brotli": 76550,
-        "gzip": 90153,
-        "min": 289167
+        "brotli": 76524,
+        "gzip": 90160,
+        "min": 289189
       },
       "included": {
-        "brotli": 172079,
-        "gzip": 207651,
-        "min": 826202
+        "brotli": 171959,
+        "gzip": 207659,
+        "min": 826224
       },
       "name": "orm+plugins"
     },
     {
-      "coldImportMs": 8,
+      "coldImportMs": 21,
       "external": {
-        "brotli": 77327,
-        "gzip": 91283,
-        "min": 290717
+        "brotli": 77417,
+        "gzip": 91277,
+        "min": 290740
       },
       "included": {
-        "brotli": 204105,
-        "gzip": 247937,
-        "min": 957952
+        "brotli": 204320,
+        "gzip": 247933,
+        "min": 957975
       },
       "name": "connection"
     },
     {
-      "coldImportMs": 8,
+      "coldImportMs": 21,
       "external": {
-        "brotli": 2022,
-        "gzip": 2209,
-        "min": 5164
+        "brotli": 2026,
+        "gzip": 2221,
+        "min": 5196
       },
       "included": {
-        "brotli": 2022,
-        "gzip": 2209,
-        "min": 5164
+        "brotli": 2026,
+        "gzip": 2221,
+        "min": 5196
       },
       "name": "config"
     },
     {
-      "coldImportMs": 96,
+      "coldImportMs": 277,
       "external": {
         "brotli": 61768,
         "gzip": 71661,
