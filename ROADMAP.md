@@ -605,12 +605,12 @@ Branch `perf/size-aot-tests`. Worklog and measured before/after tables live in `
 Priority order: zero behavior/API regression → tests → size → Bun AOT → ORM runtime performance.
 
 - ✅ **M23.1 baselines** — `scripts/size-matrix.ts` (two bundlers × two dep modes × min/gzip/brotli, pack stats, cold imports, metafile) and `scripts/perf-bench.ts` (1k/100k rows, disposable SurrealDB 3.2.2). Baselines in `docs/perf/BASELINE.md` / `BASELINE-PERF.md`.
-- ✅ **M23.2 packaging** — shared chunks (`splitting: true`) and no sourcemaps in the published tarball: 4.47 → 0.92 MiB tarball, 3.47 → 0.88 MiB published JS, authoring `s`/`table` 17.7 → 12.5 KiB gzip.
-- ✅ **M23.3 ORM bundle diet** — ORM imports `core/client` instead of the neutral core barrel; no jiti/magicast/cli-kit in ORM bundles.
+- ✅ **M23.2 packaging** — shared chunks (`splitting: true`) and no sourcemaps in the published tarball: 4.47 → 0.92 MiB tarball, 3.61 → 0.88 MiB published JS, authoring `s`/`table` 17.7 → 12.5 KiB gzip.
+- ✅ **M23.3 ORM bundle diet** — ORM imports the side-effect-free `core/client-base` instead of the neutral core barrel; no jiti/magicast/cli-kit in ORM bundles.
 - ✅ **M23.4 logger redaction fix** — verbose preview rows and error messages now honor `redact`, with red/green regression tests.
-- ✅ **M23.5 hardening tests** — 16 new behavioral goldens (error catalog, empty/large operands, deep logical nesting, escaped identifiers, API verbs, plugin triples, lifecycle).
+- ✅ **M23.5 hardening tests** — 24 additional tests with behavioral goldens (error catalog, empty/large operands, deep logical nesting, escaped identifiers, API verbs, plugin triples, lifecycle).
 - ✅ **M23.6 Bun AOT** — `fixtures/aot-app/` runs under `bun run --aot`, `bun compile --aot` and `--no-aot`; differential output is identical. AOT binary: 56.2 ms wall / 33,664 KB RSS vs 164.0 ms / 47,504 KB for source JIT (regenerate with `bun scripts/aot-measure.ts`). `bun check --aot` clean with TS100058 warnings documented. `bun test --aot`: 1253 ORM tests pass / 0 fail.
-- ⏳ **M23.7 rounds** — re-measure and re-read the diff; add more tests and hot-path AOT typing where measured gains justify it.
+- ✅ **M23.7 rounds** — three rounds plus an independent adversarial review. Round 2 found no size change (<1%); round 3 fixed the residual `cli-kit` path, made every headline number reproducible from committed scripts/artifacts, removed benchmark state drift and documented the `aot` export-condition limitation (`TS2315: BoundQuery is not generic` in SDK 2.2.2). Final gate: typecheck 460 files, 2333 tests, lint 385 files, knip green; `verify:pack` all 25 subpaths + CLI. Latest report: `docs/perf/REPORT.md`.
 
 ## Removed (deliberate decision)
 
