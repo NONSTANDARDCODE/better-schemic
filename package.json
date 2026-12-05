@@ -21,7 +21,7 @@
     "knip": "bunx knip --no-progress"
   },
   "dependencies": {
-    "skills": "^1.9.1"
+    "skills": "^1.10.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
@@ -34,7 +34,7 @@
     "eslint-plugin-unicorn": "^80.0.0",
     "eslint-plugin-write-good-comments": "^0.2.0",
     "fast-check": "^4.11.0",
-    "knip": "^6.49.0",
+    "knip": "^6.50.0",
     "surrealdb": "2.2.2"
   }
 }
