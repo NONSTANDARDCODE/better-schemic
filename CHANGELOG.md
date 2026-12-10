@@ -18,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Changes
 
 ## [Unreleased]
 
+## [0.1.0-beta.9] - 2026-12-10
+
 ### Added
 - **SurrealDB compatibility matrix** (repo): CI now runs the DDL + split-aggregate fixtures against `@surrealdb/node-native` 3.3.x and 4.x, so FLEXIBLE JSON columns and scalar split lowering stay version-neutral.
 
