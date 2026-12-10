@@ -66,10 +66,11 @@ export const reads = group(
     }),
     ormExample(import.meta.url, {
       title: "aggregate — groupBy an ALIAS (the key may be the output name)",
-      note: "SurrealDB accepts the alias OR the projected path as a group key; both spellings work.",
+      note: "SurrealDB accepts the alias OR the projected path as a group key; both spellings work. The split element is flattened into a scalar in a middle subquery (required on 4.x).",
       sql:
         "SELECT cartName, count() AS _count, math::sum(_split_lines_quantity) AS total " +
-        "FROM (SELECT lines AS _split_lines, name AS cartName, lines[*].quantity AS _split_lines_quantity FROM cart SPLIT lines) " +
+        "FROM (SELECT _split_parent_name AS cartName, lines.quantity AS _split_lines_quantity " +
+        "FROM (SELECT lines, name AS _split_parent_name FROM cart SPLIT lines)) " +
         "GROUP BY cartName;",
       def: (client) =>
         client.carts.aggregate({
@@ -84,10 +85,10 @@ export const reads = group(
     }),
     ormExample(import.meta.url, {
       title: "aggregate — groupAll over a split (UNWIND then GROUP)",
-      note: "SPLIT and GROUP cannot share a SELECT: the split goes to an inner subquery. `where` filters the PARENT rows.",
+      note: "SPLIT and GROUP cannot share a SELECT: the split goes to an inner subquery, then a middle subquery flattens each element field before GROUP. `where` filters the PARENT rows.",
       sql:
         "SELECT count() AS _count, math::sum(_split_lines_quantity) AS total " +
-        "FROM (SELECT lines AS _split_lines, lines[*].quantity AS _split_lines_quantity FROM cart WHERE name = $p0 SPLIT lines) " +
+        "FROM (SELECT lines.quantity AS _split_lines_quantity FROM (SELECT lines FROM cart WHERE name = $p0 SPLIT lines)) " +
         "GROUP ALL;",
       vars: { p0: "Ana" },
       def: (client) =>

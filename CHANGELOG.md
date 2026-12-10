@@ -18,6 +18,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Changes
 
 ## [Unreleased]
 
+### Added
+- **SurrealDB compatibility matrix** (repo): CI now runs the DDL + split-aggregate fixtures against `@surrealdb/node-native` 3.3.x and 4.x, so FLEXIBLE JSON columns and scalar split lowering stay version-neutral.
+
+### Fixed
+- **SurrealDB 4.x JSON and split aggregates** (runtime/ORM): `s.json()`/`s.jsonValue()` and `s.looseRecord()` now emit `FLEXIBLE`; split aggregate operands and fragments are flattened in a middle subquery before `math::*`, preserving scalar semantics on both 3.x and 4.x. Aggregate operand guard comments and live fixtures now distinguish the silent wrong-value case from structural errors propagated by 4.x.
+
 ## [0.1.0-beta.8] - 2026-11-29
 
 ### Added

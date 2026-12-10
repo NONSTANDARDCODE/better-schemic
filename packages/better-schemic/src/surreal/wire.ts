@@ -18,7 +18,12 @@ import { escapeIdent, toSurqlString } from "surrealdb"
 import type { z } from "zod"
 
 import { exactSizeOf } from "./checks"
-import { objectFieldsRegistry, type SurrealMeta, surrealTypeRegistry } from "./pure"
+import {
+  flexibleFieldRegistry,
+  objectFieldsRegistry,
+  type SurrealMeta,
+  surrealTypeRegistry,
+} from "./pure"
 import { splitTopUnion } from "./surql-type-expr"
 
 /** The operator family a field belongs to — drives `where` typing and identifier validation. */
@@ -148,8 +153,16 @@ const familiesOf = (values: readonly unknown[]): FieldFamily => {
 }
 
 /** Infer a field's SurrealQL type + nested structure + classification from a Zod schema. Exported
- * so the Struct-IR lowering (`fromTableDef`) and the emitter share one source of truth. */
+ * so the Struct-IR lowering (`fromTableDef`) and the emitter share one source of truth. Schemas
+ * registered by `s.json()`/`s.jsonValue()` carry FLEXIBLE even though Zod's JSON union has no
+ * catchall to derive it from — see {@link flexibleFieldRegistry}. */
 export function inferField(schema: z.ZodType, seen = new Set<z.ZodType>()): FieldInfo {
+  const info = inferFieldShape(schema, seen)
+  return flexibleFieldRegistry.has(schema) ? { ...info, flexible: true } : info
+}
+
+/** The shape walk — `inferField` adds the explicit FLEXIBLE marker after it returns. */
+function inferFieldShape(schema: z.ZodType, seen: Set<z.ZodType>): FieldInfo {
   const explicit = surrealTypeRegistry.get(schema)
   if (explicit) return nativeLeaf(explicit)
 
@@ -306,10 +319,17 @@ export function inferField(schema: z.ZodType, seen = new Set<z.ZodType>()): Fiel
     case "record":
     case "map": {
       const value = inferField(def.valueType as z.ZodType, seen)
+      // An open-keyed record (`z.looseRecord`) — or any record/map with an `unknown`/`any`
+      // catchall — accepts undeclared keys, which SurrealDB spells FLEXIBLE. Keep it aligned with
+      // `z.looseObject({})`, which takes the `object` branch below.
+      const catchall = def.catchall as undefined | z.ZodType
+      const flexible =
+        def.mode === "loose" ||
+        (catchall !== undefined && ["any", "unknown"].includes(zodDef(catchall).type))
       return {
         children: [{ info: value, suffix: ".*" }],
         family: "object",
-        flexible: false,
+        flexible,
         optional: false,
         type: "object",
       }

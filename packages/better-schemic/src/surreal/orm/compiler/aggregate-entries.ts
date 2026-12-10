@@ -123,14 +123,26 @@ export type ColumnResolver = {
   fragment?(expr: string, key: string): string
   /** Refuse an operand the schema knows to be un-aggregatable (teaching error). */
   guard?(key: string, op: string, operand: string, operation: string): void
-  /** The SQL the SPLIT subquery must project for `path`/`out`; absent when there is no inner query. */
-  inner?(path: string, out: string): string
+  /**
+   * The SQL the SPLIT subquery must project for `path`/`out`; absent when there is no inner query,
+   * or `undefined` for a path the split idiom already provides (an element field).
+   */
+  inner?(path: string, out: string): string | undefined
   /**
    * The SQL the inner SPLIT subquery must project. REQUIRED (the plain lowering passes `[]`): the
    * resolver owns the list because a `fragment` entry contributes to it mid-loop, so an optional
    * field here would mean a silent empty list for a lowering that forgot to provide one.
    */
   readonly inners: string[]
+  /**
+   * The SQL the MIDDLE subquery must project for `path`/`out`. Only the split lowering has one:
+   * the inner SPLIT rows still carry the ARRAY, so every operand has to be flattened to a scalar
+   * before the outer GROUP BY reads it (SurrealDB 4.x resolves `products.quantity` on the source
+   * array and returns an array, not the element's value).
+   */
+  middle?(path: string, out: string): string | undefined
+  /** The middle-query projections, collected alongside {@link inners}. Empty for the plain lowering. */
+  readonly middles: string[]
   /**
    * The column expression an aggregator or leaf reads for `path`, projected under the entry's
    * OUTPUT KEY `out`. `out` matters: a `groupBy` names the output key, so  the resolver can tell
@@ -154,6 +166,7 @@ export function directColumns(meta: ModelMeta): ColumnResolver {
       assertAggregateOperand(meta, key, op, operand, operation)
     },
     inners: [],
+    middles: [],
     of: (path) => renderPath(path),
     prefix: () => [],
   }
@@ -167,6 +180,8 @@ export type CompiledSelect = {
   hasExpression: boolean
   /** What the SPLIT subquery must project; empty for a plain combine. */
   inners: string[]
+  /** What the MIDDLE subquery must project; empty for a plain combine. */
+  middles: string[]
   /** The `SELECT` list, each entry aliased to its own key. */
   parts: string[]
   /**
@@ -196,13 +211,15 @@ export function compileAggregateSelect(
   const parts: string[] = []
   const fields: ProjectedField[] = []
   const projectedKeys = new Set<string>()
-  const { inners } = columns
+  const { inners, middles } = columns
   let hasExpression = false
   const prefix = columns.prefix()
-  /** Project `path` under the output name `out`, recording the inner SQL the split needs. */
+  /** Project `path` under the output name `out`, recording the inner/middle SQL the split needs. */
   const column = (path: string, out: string): string => {
     const inner = columns.inner?.(path, out)
     if (inner !== undefined) inners.push(inner)
+    const middle = columns.middle?.(path, out)
+    if (middle !== undefined) middles.push(middle)
 
     const expr = columns.of(path, out)
     return expr === escapeIdent(out) ? expr : `${expr} AS ${escapeIdent(out)}`
@@ -260,11 +277,13 @@ export function compileAggregateSelect(
           )
         }
         let expr = renderValue(operand, binds, binds.ctx())
-        if (columns.inner !== undefined) {
-          // `split`: the expression reads the SPLIT ROW, so it must be projected inside the inner
-          // subquery and aggregated from its reserved alias in the outer GROUP BY statement.
+        if (columns.middle !== undefined) {
+          // `split`: the expression reads the SPLIT ELEMENT, so it is projected in the MIDDLE
+          // subquery (where the element is already one row) and aggregated from its reserved alias
+          // in the outer GROUP BY. Projecting it in the SPLIT subquery would multiply it by the
+          // whole source array on 4.x (`products.quantity * products.price` -> array * array).
           const alias = `${SPLIT_ALIAS_PREFIX}expr_${key}`
-          inners.push(`${expr} AS ${escapeIdent(alias)}`)
+          middles.push(`${expr} AS ${escapeIdent(alias)}`)
           expr = escapeIdent(alias)
         }
         parts.push(`${aggregateCall(op, expr, operation)} AS ${escapeIdent(key)}`)
@@ -286,6 +305,8 @@ export function compileAggregateSelect(
       projectedKeys.add(key)
       const inner = columns.inner?.(operand, key)
       if (inner !== undefined) inners.push(inner)
+      const middle = columns.middle?.(operand, key)
+      if (middle !== undefined) middles.push(middle)
 
       fields.push(aggregatedLeaf(op, leaf))
       return
@@ -305,7 +326,7 @@ export function compileAggregateSelect(
     )
   })
 
-  return { fields, hasExpression, inners, parts, projectedKeys }
+  return { fields, hasExpression, inners, middles, parts, projectedKeys }
 }
 
 /**

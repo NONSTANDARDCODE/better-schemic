@@ -61,6 +61,8 @@ describe("s.jsonValue<T>() — DDL parity", () => {
     expect(plain).toBeDefined()
     expect(typeOf("legacy")).toBe(plain)
     expect(typeOf("parsed")).toBe(plain)
-    expect(plain).toBe("string | number | bool | null | array<any> | object;")
+    // SurrealDB 4.x makes a nested object in a SCHEMAFULL union field schemafull by default, so
+    // FLEXIBLE lets the JSON column accept `{ chave: 1 }`.
+    expect(plain).toBe("string | number | bool | null | array<any> | object FLEXIBLE;")
   })
 })

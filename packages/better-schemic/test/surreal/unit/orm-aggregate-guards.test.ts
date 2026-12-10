@@ -323,15 +323,15 @@ describe("aggregate operand guard — the permissive/decided table", () => {
     const cases: [Record<string, unknown>, string][] = [
       [
         { select: { t: { sum: "at" } } },
-        'aggregate: select."t".sum can\'t run over "at" — math::sum only aggregates NUMBERS and "at" is a date field — the server would answer 0 for it, with no error. For a date total use a surql fragment (`array::sort…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
+        'aggregate: select."t".sum can\'t run over "at" — math::sum only aggregates NUMBERS and "at" is a date field — the server would answer 0 for it, with no error (verified 3.3.4–4.1.0). For a date total use a surql fragment (`array::sort…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
       ],
       [
         { select: { t: { max: "at" } } },
-        'aggregate: select."t".max can\'t run over "at" — math::max only aggregates NUMBERS and "at" is a date field — the server would answer null for it, with no error. For a date extremum use a surql fragment (`array::max…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
+        'aggregate: select."t".max can\'t run over "at" — math::max only aggregates NUMBERS and "at" is a date field — the server would answer null for it, with no error (verified 3.3.4–4.1.0). For a date extremum use a surql fragment (`array::max…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
       ],
       [
         { select: { t: { median: "at" } } },
-        'aggregate: select."t".median can\'t run over "at" — math::median only aggregates NUMBERS and "at" is a date field — the server would answer an empty object for it, with no error. For a date total use a surql fragment (`array::sort…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
+        'aggregate: select."t".median can\'t run over "at" — math::median only aggregates NUMBERS and "at" is a date field — the server would answer an empty object for it, with no error (verified 3.3.4–4.1.0). For a date total use a surql fragment (`array::sort…` over `array::group(at)`), or { collect: "at" } and reduce in JS.',
       ],
       [
         { select: { t: { sum: "nope" } } },
@@ -519,7 +519,7 @@ describe("aggregate over split — the entry-shape decision table", () => {
         split: "items",
       } as never),
     )
-    expect(calls[0]?.sql).toContain("anything.at.⟨all⟩ AS _split_anything_at_all")
+    expect(calls[0]?.sql).toContain("anything.at.⟨all⟩ AS _split_parent_anything_at_all")
   })
 
   test("a schemaless holder still lowers (the where compiles without table meta)", async () => {
@@ -533,7 +533,7 @@ describe("aggregate over split — the entry-shape decision table", () => {
       } as never),
     )
     expect(calls[0]?.sql).toBe(
-      "SELECT count() AS _count FROM (SELECT items AS _split_items FROM holder WHERE name = $p0 SPLIT items) GROUP ALL;",
+      "SELECT count() AS _count FROM (SELECT items FROM holder WHERE name = $p0 SPLIT items) GROUP ALL;",
     )
   })
 
@@ -561,7 +561,7 @@ describe("aggregate over split — the entry-shape decision table", () => {
       } as never),
     )) as unknown as { _count: number; name: string }[]
     expect(calls[0]?.sql).toBe(
-      "SELECT name, count() AS _count FROM (SELECT items AS _split_items, name AS name FROM split_holder SPLIT items) GROUP BY name;",
+      "SELECT name, count() AS _count FROM (SELECT _split_parent_name AS name FROM (SELECT items, name AS _split_parent_name FROM split_holder SPLIT items)) GROUP BY name;",
     )
     expect(rows).toEqual([{ _count: 2, name: "A" }])
   })
@@ -580,7 +580,7 @@ describe("aggregate over split — the entry-shape decision table", () => {
       } as never),
     )
     expect(calls[0]?.sql).toBe(
-      "SELECT _split_name AS name FROM (SELECT items AS _split_items, name AS _split_name FROM split_holder SPLIT items) GROUP ALL;",
+      "SELECT _split_name AS name FROM (SELECT _split_parent_name AS _split_name FROM (SELECT items, name AS _split_parent_name FROM split_holder SPLIT items)) GROUP ALL;",
     )
     // A NON-group entry is not decoded as a typed leaf (there is no group to remount it into) —
     // the raw server value rides through,  like a non-group path in a plain combine.
@@ -593,7 +593,7 @@ describe("aggregate over split — the entry-shape decision table", () => {
     })
     // Without a `groupBy` the projected field is not a group key, so it rides a reserved column.
     expect(text).toBe(
-      "SELECT _split_name AS name FROM (SELECT items AS _split_items, name AS _split_name FROM split_holder SPLIT items) GROUP ALL;",
+      "SELECT _split_name AS name FROM (SELECT _split_parent_name AS _split_name FROM (SELECT items, name AS _split_parent_name FROM split_holder SPLIT items)) GROUP ALL;",
     )
   })
 
@@ -615,7 +615,8 @@ describe("aggregate over split — the entry-shape decision table", () => {
     )
     expect(calls[0]?.sql).toBe(
       "SELECT holder, math::sum(_split_items_qty) AS total " +
-        "FROM (SELECT items AS _split_items, name AS holder, items[*].qty AS _split_items_qty FROM split_holder SPLIT items) " +
+        "FROM (SELECT _split_parent_name AS holder, items.qty AS _split_items_qty " +
+        "FROM (SELECT items, name AS _split_parent_name FROM split_holder SPLIT items)) " +
         "GROUP BY holder;",
     )
   })
@@ -847,6 +848,7 @@ describe("aggregate select — the resolver default and the inner projection", (
       "aggregate",
       {
         inners,
+        middles: [],
         of: (path) => `_split_${path}`,
         prefix: () => ["lines"],
       },

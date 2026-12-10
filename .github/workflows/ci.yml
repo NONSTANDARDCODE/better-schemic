@@ -26,15 +26,6 @@ jobs:
         with:
           bun-version: canary
 
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.bun/install/cache
-            **/node_modules
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
-
       # Frozen lockfile = exact committed deps, so the surrealdb SDK stays pinned.
       - name: Install
         run: bun install --frozen-lockfile
@@ -55,3 +46,28 @@ jobs:
 
       - name: Knip (unused files, exports, types and dependencies)
         run: bun run knip
+
+  compat:
+    name: SurrealDB ${{ matrix.surreal }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        surreal: ["3.3.x", "4.x"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Install native engine
+        run: bun add --no-save @surrealdb/node-native@${{ matrix.surreal }}
+
+      - name: Run compatibility fixtures
+        run: bun test packages/better-schemic/test/surreal/compat/native-engine.test.ts
+        env:
+          SURREAL_COMPAT_REQUIRED: "1"

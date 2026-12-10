@@ -1,11 +1,15 @@
+/* eslint-disable write-good-comments/write-good-comments -- Comments record the 3.x/4.x live-probe history. */
 /**
  * The combine OPERAND guard — what `math::*` can and cannot points it at.
  *
- * `math::sum/avg/min/max/median/stddev/variance` are number-, and SurrealDB NEVER fails on the
- * wrong operand (live-probed on 3.3.4): `0` for an unknown field, a string, or a link/array; `{}`
- * for `median(string)`; `null` for `min`/`max` of a string, datetime or bool. A report showing
- * R$ 0,00 with no signal is worse than a compile error, so the operand checks it against the schema
- * and the message names the form that works.
+ * `math::sum/avg/min/max/median/stddev/variance` require numeric operands, but a WRONG VALUE for
+ * one still answers silently: `0` for an unknown field, a string, or a link/array; `{}` for
+ * `median(string)`; `null` for `min`/`max` of a string, datetime or bool. Live-probed on 3.3.4
+ * and revalidated on 4.0.1 + 4.1.0. Structural group/aggregate errors ARE propagated by 4.x (e.g.
+ * SPLIT+GROUP in one SELECT, an aliased split idiom, or array * array on an unflattened element) —
+ * this guard is about the SILENT 0, which is still silent. A report showing R$ 0,00 with no signal
+ * is worse than a compile error, so the operand is checked against the schema and the message names
+ * the form that works.
  *
  * Kept apart from the lowering (`combine-entries.ts`) because it's a POLICY about the operand,
  * not a question of how the SQL spells it — both lowerings share it.
@@ -19,9 +23,9 @@ import { compileError, isTableMeta, pathSegments, renderPath } from "./shared"
 /**
  * The aggregators whose operand MUST be a numeric leaf.
  *
- * `math::*` is number- on SurrealDB — and NOT uniformly wrong when fed something else: `sum`
+ * `math::*` requires numbers on SurrealDB — and it does NOT fail uniformly when fed something else: `sum`
  * over a string or an unknown path answers `0`, `median` answers `{}`, and `min`/`max` over a
- * string/datetime/bool answer `null` (all live-probed on 3.3.4). Since every one of those looks
+ * string/datetime/bool answer `null` (live-probed on 3.3.4, revalidated on 4.0.1/4.1.0). Since every one of those looks
  * like a real result, the operand validats it here and the message points at the form that does
  * work (`array::min(array::group(…))` for non-numbers — also live-verified).
  */
@@ -53,15 +57,16 @@ const NUMBER_ONLY_OPS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Reject an combine operand the server would  answer with a lie.
+ * Reject a combine operand the server would answer with a lie.
  *
- * `math::*` over a grouped set NEVER fails on a wrong operand — it answers `0` for an unknown path,
+ * `math::*` over a grouped set never fails on a wrong VALUE — it answers `0` for an unknown path,
  * for a `string` column and for a link path, `null` for `math::min(string)`, and `{}` for
- * `math::median(string)` (all live-probed on 3.3.4). A report showing `R$ 0,00` with no signal is
+ * `math::median(string)` (live-probed on 3.3.4, revalidated on 4.0.1/4.1.0). Structural errors do
+ * propagate on 4.x; the silent zero is the risk this guard removes. A report showing `R$ 0,00` with no signal is
  * worse than a compile error, so the operand checks it against the authored schema here.
  *
- *  what the schema KNOWS enforcs it: a schemaless entry, a non-SCHEMAFULL table (a view), or
- * a path that walks into a flexible object has no column to check and stays permissive.
+ * What the schema KNOWS enforces it: a schemaless entry, a non-SCHEMAFULL table (a view), or a
+ * path that walks into a flexible object has no column to check and stays permissive.
  */
 export function assertAggregateOperand(
   meta: ModelMeta,
@@ -95,10 +100,13 @@ export function assertAggregateOperand(
     const base = columns.get(first)
     if (!base) return
 
+    // A path into a split ELEMENT is checkable when the collection holds objects or record links
+    // (the split row is an object the schema cannot describe here). An array of scalars still
+    // owns the path on the parent and stays rejectable (`seats.x` on `array<number>`).
     const descends =
       segments.length > 1 &&
-      base.record !== undefined &&
-      (base.family === "array" || base.family === "set")
+      (base.family === "array" || base.family === "set") &&
+      (base.record !== undefined || base.element === "object" || base.element === "any")
     if (descends) return
   }
   // A SCHEMAFULL table rejects unknown fields server-side; catch the typo with the field list.
@@ -139,7 +147,7 @@ export function assertAggregateOperand(
     fail(
       `math::${MATH_OPS[op]} only aggregates NUMBERS and "${last.name}" is ${articleFor(last.family)} — the server would answer ${emptyResultFor(
         op,
-      )} for it, with no error. For a ${last.family} ${extremumNoun(op)} use a surql fragment (\`array::${opNoun(op)}…\` over \`array::group(${renderPath(path)})\`), or { collect: "${path}" } and reduce in JS.`,
+      )} for it, with no error (verified 3.3.4–4.1.0). For a ${last.family} ${extremumNoun(op)} use a surql fragment (\`array::${opNoun(op)}…\` over \`array::group(${renderPath(path)})\`), or { collect: "${path}" } and reduce in JS.`,
     )
   }
 }

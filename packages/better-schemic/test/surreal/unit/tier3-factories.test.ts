@@ -84,7 +84,7 @@ describe("Tier-3 structural: json / stringbool / codec", () => {
   test("json -> the recursive JSON union, validates any JSON", () => {
     const T = table("t", { id: s.string(), j: s.json() })
     expect(line(T, "j")).toBe(
-      "DEFINE FIELD j ON TABLE t TYPE string | number | bool | null | array<any> | object;",
+      "DEFINE FIELD j ON TABLE t TYPE string | number | bool | null | array<any> | object FLEXIBLE;",
     )
     expect(s.json().safeDecode({ a: [1, "x", null] }).success).toBe(true)
   })
@@ -150,7 +150,7 @@ describe("Full drop-in tail: stringFormat/templateLiteral/keyof/partialRecord/lo
     expect(line3(T, "tl")).toBe("DEFINE FIELD tl ON TABLE t TYPE string;") // template_literal -> string
     expect(line3(T, "ko")).toBe('DEFINE FIELD ko ON TABLE t TYPE "a" | "b";')
     expect(line3(T, "pr")).toBe("DEFINE FIELD pr ON TABLE t TYPE object;")
-    expect(line3(T, "lr")).toBe("DEFINE FIELD lr ON TABLE t TYPE object;")
+    expect(line3(T, "lr")).toBe("DEFINE FIELD lr ON TABLE t TYPE object FLEXIBLE;")
     expect(line3(T, "xo")).toBe("DEFINE FIELD xo ON TABLE t TYPE string | number;")
     expect(line3(T, "pp")).toBe("DEFINE FIELD pp ON TABLE t TYPE any;") // preprocess = app-side, no DDL
   })

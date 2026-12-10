@@ -75,6 +75,19 @@ export const surrealTypeRegistry = globalSingleton(
 )
 
 /**
+ * Schemas whose field carries `FLEXIBLE` in DDL even though their Zod shape cannot express it.
+ * `z.json()` is a recursive lazy union whose object arm is a plain `record` (no `catchall`), so the
+ * walker has nothing to derive FLEXIBLE from — yet on SurrealDB 4.x an object stored in a
+ * SCHEMAFULL `TYPE … | object` field without FLEXIBLE rejects every undeclared key. Registered on
+ * the exact schema instances built by `s.json()`/`s.jsonValue()` (including their wire codec input).
+ * Same `Symbol.for` singleton as the other registries so jiti-loaded authoring and /driver agree.
+ */
+export const flexibleFieldRegistry = globalSingleton(
+  Symbol.for("better-schemic.flexibleFieldRegistry"),
+  () => new WeakSet<z.ZodType>(),
+)
+
+/**
  * Maps an object schema built via `s.object` to its original SField shape, so
  * nested fields keep their DDL metadata ($default/$assert/...) during generation. A `globalThis`
  * `Symbol.for` singleton for the same cross-instance reason as {@link surrealTypeRegistry}.
@@ -1221,7 +1234,9 @@ function bytesCodec() {
  * stringifies. `T` is a compile-time param (the parsed shape) — the codec itself untyps it.
  */
 function jsonValueCodec<T>() {
-  const codec = z.codec(z.json(), z.any(), {
+  const wire = z.json()
+  flexibleFieldRegistry.add(wire)
+  const codec = z.codec(wire, z.any(), {
     decode: (wire, ctx) => {
       if (typeof wire !== "string") {
         ctx.issues.push({
@@ -1246,6 +1261,7 @@ function jsonValueCodec<T>() {
     },
     encode: (app) => JSON.stringify(app),
   })
+  flexibleFieldRegistry.add(codec)
   return codec as unknown as z.ZodType<T, string>
 }
 
@@ -2072,8 +2088,12 @@ export const s = {
    * runtime behavior and DDL are identical to `s.json()`. Use {@link s.jsonValue} when you need a
    * field that actually parses the JSON string into `T` on decode.
    */
-  json: <T = z.output<ReturnType<typeof z.json>>>() =>
-    new SField(z.json()) as unknown as SField<z.ZodType<T, T>>,
+  json: <T = z.output<ReturnType<typeof z.json>>>() => {
+    const schema = z.json()
+    flexibleFieldRegistry.add(schema)
+    // FLEXIBLE: from SurrealDB 4 an object in a SCHEMAFULL union field rejects undeclared keys.
+    return new SField(schema) as unknown as SField<z.ZodType<T, T>>
+  },
 
   /**
    * JSON column that ACTUALLY decodes to `T`: validates the DB value is a JSON string, `JSON.parse`s
@@ -2106,7 +2126,7 @@ export const s = {
     objectFieldsRegistry.set(schema, fields)
     return new SObjectField<S>(schema).loose()
   },
-  /** A loose open-keyed record (extra keys allowed; Zod `z.looseRecord`) -> SurrealQL `object`. */
+  /** A loose open-keyed record (extra keys allowed; Zod `z.looseRecord`) -> SurrealQL `object FLEXIBLE`. */
   looseRecord: <K extends z.core.$ZodRecordKey, V extends AnyField | z.ZodType>(key: K, value: V) =>
     new SField(z.looseRecord(key, toZod(value) as SchemaOf<V>)),
   /** A MAC-address string (app-side; assert-free). */

@@ -871,7 +871,7 @@ describe("delegate — aggregate", () => {
       split: "tags",
     })
     expect(calls[0]?.sql).toBe(
-      "SELECT count() AS _count FROM (SELECT tags AS _split_tags FROM user SPLIT tags) GROUP ALL;",
+      "SELECT count() AS _count FROM (SELECT tags FROM user SPLIT tags) GROUP ALL;",
     )
     expect(rows).toEqual([{ _count: 3 }])
   })
@@ -1107,7 +1107,7 @@ describe("delegate — aggregate over split (UNWIND + GROUP)", () => {
     })
     expect(sql).toBe(
       "SELECT count() AS _count, math::sum(_split_lines_quantity) AS total " +
-        "FROM (SELECT lines AS _split_lines, lines[*].quantity AS _split_lines_quantity FROM cart SPLIT lines) " +
+        "FROM (SELECT lines.quantity AS _split_lines_quantity FROM (SELECT lines FROM cart SPLIT lines)) " +
         "GROUP ALL;",
     )
   })
@@ -1128,7 +1128,8 @@ describe("delegate — aggregate over split (UNWIND + GROUP)", () => {
     )
     expect(sql).toBe(
       "SELECT customerName, math::sum(_split_lines_price) AS total " +
-        "FROM (SELECT lines AS _split_lines, name AS customerName, lines[*].price AS _split_lines_price FROM cart SPLIT lines) " +
+        "FROM (SELECT _split_parent_name AS customerName, lines.price AS _split_lines_price " +
+        "FROM (SELECT lines, name AS _split_parent_name FROM cart SPLIT lines)) " +
         "GROUP BY customerName ORDER BY total DESC LIMIT $p0;",
     )
     expect(rows).toEqual([{ customerName: "Ana", total: "13.75" }])
@@ -1161,7 +1162,7 @@ describe("delegate — aggregate over split (UNWIND + GROUP)", () => {
     })
     expect(sql).toBe(
       "SELECT name, count() AS _count " +
-        "FROM (SELECT lines AS _split_lines, name AS name FROM cart WHERE tenant = $p0 SPLIT lines) " +
+        "FROM (SELECT _split_parent_name AS name FROM (SELECT lines, name AS _split_parent_name FROM cart WHERE tenant = $p0 SPLIT lines)) " +
         "GROUP BY name;",
     )
   })

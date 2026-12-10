@@ -325,7 +325,9 @@ describe("hybrid search — BM25 / ANN / fuzzy fused with RRF", () => {
       splitWhere: { quantity: { gt: 1 } },
     })
     expect(c2calls[0]?.sql).toContain("SELECT * FROM (SELECT")
-    expect(c2calls[0]?.sql).toContain("WHERE quantity > $p")
+    // The compiler rebases the element predicate onto the split idiom: the SPLIT subquery still
+    // carries the array element under `products`, so bare `quantity` would not resolve (4.x).
+    expect(c2calls[0]?.sql).toContain("WHERE products.quantity > $p")
   })
 
   test(".$regex() accepts a custom Zod message without changing the DDL", () => {
@@ -355,8 +357,13 @@ describe("hybrid search — BM25 / ANN / fuzzy fused with RRF", () => {
     })
     expect(rows[0]?.receita).toBe(42)
     const sql = calls[0]?.sql ?? ""
+    // The compiler projects the fragment in the MIDDLE query, where `products` is already ONE
+    // element, so the multiplication is scalar (4.x would otherwise multiply two arrays).
     expect(sql).toContain("(products.quantity * products.price) AS _split_expr_receita")
     expect(sql).toContain("math::sum(_split_expr_receita) AS receita")
+    expect(sql).toContain(
+      "FROM (SELECT products, customer AS _split_parent_customer FROM order SPLIT products)",
+    )
   })
 
   test("graph traversal composes inside a select callback", async () => {

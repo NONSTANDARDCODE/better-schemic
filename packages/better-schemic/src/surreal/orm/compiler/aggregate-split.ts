@@ -3,22 +3,28 @@
  * `combine({ split })` — the UNWIND-then-GROUP lowering.
  *
  * SurrealDB evaluates `SPLIT` BEFORE `GROUP` inside one SELECT, so `SELECT … SPLIT f GROUP ALL` is a
- * parse error (live-verified on 3.3.4: mutually exclusive / `Missing split idiom`). The split's
- *  pushed into an inner subquery and the grouping happens over ITS rows:
+ * parse error (live-verified on 3.3.4; still true on 4.0.1/4.1.0). The split runs in an INNER
+ * subquery and the grouping happens over ITS rows. Since 4.0 there is a second constraint: inside
+ * the SPLIT statement `products.quantity` resolves against the SOURCE ARRAY (`[2]`, not `2`), so
+ * `sellingPriceAtOrder * quantity` fails with array * array. The element is therefore flattened
+ * in a MIDDLE subquery BEFORE any operand or fragment is projected:
  *
  * ```surql
- * SELECT name, math::sum(_split_quantity) AS qty
- * FROM (SELECT name, products AS _split_products, products[*].quantity AS _split_quantity
- *       FROM customer SPLIT products)
- * GROUP BY name
+ * SELECT productId, math::sum(quantity) AS qty, math::sum(revenue) AS rev
+ * FROM (
+ *   SELECT product AS productId, quantity, sellingPriceAtOrder * quantity AS revenue
+ *   FROM (SELECT name, products FROM ord SPLIT products)
+ * )
+ * GROUP BY productId
  * ```
  *
- * Two live-verified facts shape it: the inner SELECT must carry the split field as its own idiom
- * (aliased or not — `projection.ts` injects it), and `SELECT *` does NOT expose the element's
- * fields, so the inner projection has to be explicit.
+ * Same shape on 3.3.4 and 4.x: in the middle query `products` is already ONE element, so every
+ * path reads a scalar; parent columns (`name`) are carried through the inner query for group keys.
+ * The split field itself MUST stay unaliased in that inner query — aliasing it makes SurrealDB
+ * report `Missing split idiom` (live-verified on 4.0.1 and 3.3.4).
  *
  * The `select` ENTRY dispatch is NOT here: it's the same loop the plain combine runs
- * ({@link compileAggregateSelect}), parameterized by the resolver below.  what is genuinely
+ * ({@link compileAggregateSelect}), parameterized by the resolver below. What is genuinely
  * different about a split lives in this file.
  */
 import { escapeIdentSafe as escapeIdent } from "../../ident"
@@ -37,43 +43,84 @@ import { SPLIT_ALIAS_PREFIX } from "./reserved"
 import { type Binds, compileError, isTableMeta, pathSegments, renderPath } from "./shared"
 import { compileWhere, mergeScope } from "./where"
 
-/** The reserved column a path flatts it into (`lines[*].qty` -> `_split_lines_qty`). */
+/** The reserved column a path flattens it into (`lines[*].qty` -> `_split_lines_qty`). */
 function reservedColumn(path: string): string {
   return `${SPLIT_ALIAS_PREFIX}${pathSegments(path).join("_")}`
 }
 
 /**
- * The split resolver. A group key keeps its call-site name (so the outer `GROUP BY` and the decode
- * agree); anything else flatts it under a reserved column the inner query projects. Leaves inherit
- * the split field's prefix, so `lines[*].qty` decodes with the LINE's codec, not the array's. The
- * guard runs with `throughSplit`, because an operand naming the split ELEMENT lives in another table
- * that this meta cannot describe.
+ * Rebase an operand path onto the split ELEMENT. `products[*].quantity` and `products.quantity`
+ * both become `quantity` in the middle query, where the input row IS one element. A path that does
+ * not start at the split field belongs to the PARENT row and is returned unchanged (so it stays
+ * available through the inner query). `""` means the element itself (`products[*]`).
+ */
+function relativeToSplit(path: string, split: string): string | undefined {
+  if (path === split || path === `${split}[*]`) return ""
+  if (path.startsWith(`${split}.`)) return path.slice(split.length + ".".length)
+  if (path.startsWith(`${split}[*].`)) return path.slice(split.length + "[*].".length)
+  return undefined
+}
+
+/** The alias a PARENT column gets in the SPLIT subquery (the middle query reads it from there). */
+function parentColumn(path: string): string {
+  return `${SPLIT_ALIAS_PREFIX}parent_${pathSegments(path).join("_")}`
+}
+
+/** The source a middle-query projection reads: a parent alias or a qualified element path. */
+function middleSource(path: string, split: string, relative: string | undefined): string {
+  if (relative === undefined) return escapeIdent(parentColumn(path))
+  if (relative === "") return renderPath(split)
+  return `${renderPath(split)}.${renderPath(relative)}`
+}
+
+/** Drop duplicate projection items without changing their order. */
+function unique(items: readonly string[]): string[] {
+  return [...new Set(items)]
+}
+
+/**
+ * The split resolver:
+ * - `inner` projects PARENT columns into the SPLIT subquery (the split field is added unaliased by
+ *   {@link compileSplitAggregate}); element paths need no inner projection;
+ * - `middle` projects every operand/group key as a SCALAR under its output key, so the outer
+ *   aggregator/group-by reads a plain column instead of re-resolving the array;
+ * - `fragment` also projects into the middle query — that is the only place a multi-field
+ *   expression over the element (`products.price * products.quantity`) evaluates to a number;
+ * - decode leaves inherit the split field's prefix, so `products[*].price` decodes with the
+ *   ELEMENT's codec, not the array's. The guard runs with `throughSplit`, because an operand
+ *   naming the split ELEMENT lives in another table that this meta cannot describe.
  */
 function splitResolver(meta: ModelMeta, split: string, groupBy: readonly string[]): ColumnResolver {
   const inners: string[] = []
+  const middles: string[] = []
   return {
-    // A fragment must read the split ROW (the element plus whatever the parent projected), so it's
-    // evaluated in the subquery and the outer select renames its column — the rows a
-    // `findMany({ split })` would return.
     fragment: (expr: string, key: string): string => {
       const alias = `${SPLIT_ALIAS_PREFIX}expr_${key}`
-      inners.push(`${expr} AS ${escapeIdent(alias)}`)
+      middles.push(`${expr} AS ${escapeIdent(alias)}`)
       return `${escapeIdent(alias)} AS ${escapeIdent(key)}`
     },
     guard: (key: string, op: string, operand: string, operation: string): void => {
-      assertAggregateOperand(meta, key, op, operand, operation, {
-        throughSplit: true,
-      })
+      assertAggregateOperand(meta, key, op, operand, operation, { throughSplit: true })
     },
-    inner: (path, out) =>
-      groupBy.includes(out)
-        ? `${renderPath(path)} AS ${escapeIdent(out)}`
-        : `${renderPath(path)} AS ${escapeIdent(reservedColumn(path))}`,
+    inner: (path) =>
+      relativeToSplit(path, split) === undefined
+        ? `${renderPath(path)} AS ${escapeIdent(parentColumn(path))}`
+        : undefined,
     inners,
-    // A group key names it by its OUTPUT KEY (`groupBy: ["customerName"]`), so it keeps that name;
-    // everything else flatts it under the reserved column the inner query projects.
-    of: (_path, out) =>
-      groupBy.includes(out) ? escapeIdent(out) : escapeIdent(reservedColumn(_path)),
+    middle: (path, out): string => {
+      const relative = relativeToSplit(path, split)
+      // The split field stays in the MIDDLE row as `products`, so an element path must still be
+      // qualified (`products.quantity`) — a bare `quantity` resolves to NONE on both 3.x and 4.x.
+      const source = middleSource(path, split, relative)
+      // A group key keeps its call-site name (the outer GROUP BY and the decode agree); every
+      // other operand is flattened under a reserved column.
+      const name = groupBy.includes(out) ? out : reservedColumn(path)
+      return `${source} AS ${escapeIdent(name)}`
+    },
+    middles,
+    // The middle query projects every column under either its group key or the reserved column.
+    of: (path, out) =>
+      groupBy.includes(out) ? escapeIdent(out) : escapeIdent(reservedColumn(path)),
     prefix: () => pathSegments(split),
   }
 }
@@ -97,7 +144,7 @@ export function compileSplitAggregate(
     operation,
     columns,
   )
-  const { inners } = columns
+  const { inners, middles } = columns
   if (parts.length === 0) {
     throw compileError(
       "ValidationError",
@@ -107,39 +154,41 @@ export function compileSplitAggregate(
   }
   assertGroupKeysProjected(groupBy, projectedKeys, hasExpression, operation)
 
-  // The inner query projects the split field itself first (the server needs the split idiom in the
-  // selection), then every operand path the outer grouping reads. A `surql` operand that reads the
-  // split ROW must qualify its paths (`products.qty`) and the split field must be selected UNALIASED
-  // — live-verified on 4.0.1: aliasing it makes SurrealDB report "Missing split idiom".
-  const hasFragmentOperand = columns.inners.some((inner) =>
-    inner.includes(`${SPLIT_ALIAS_PREFIX}expr_`),
-  )
-  const splitProjection = hasFragmentOperand
-    ? renderPath(split)
-    : `${renderPath(split)} AS ${escapeIdent(reservedColumn(split))}`
-  const statement: string[] = [
-    `SELECT ${parts.join(", ")}`,
-    `FROM (SELECT ${[splitProjection, ...inners].join(", ")} FROM ${escapeIdent(meta.name)}`,
+  // INNER: the split idiom must be a bare idiom in the selection — aliasing it reports
+  // `Missing split idiom`. Parent columns the middle query reads are projected alongside it.
+  // `where` filters the PARENT rows: SurrealDB applies WHERE before SPLIT in one statement.
+  const splitStatement: string[] = [
+    `SELECT ${[renderPath(split), ...unique(inners)].join(", ")}`,
+    `FROM ${escapeIdent(meta.name)}`,
   ]
   const where = compileWhere(mergeScope(args.where, args.scope), binds, {
     ...(isTableMeta(meta) ? { meta } : {}),
     index: options.index,
     operation,
   })
-  if (where) statement.push(`WHERE ${where}`)
+  if (where) splitStatement.push(`WHERE ${where}`)
+  splitStatement.push(`SPLIT ${renderPath(split)}`)
 
-  statement.push(`SPLIT ${renderPath(split)})`, ...aggregateTail(args, groupBy, binds, operation))
-
-  // `splitWhere` filters the ELEMENT rows: SurrealDB applies WHERE before SPLIT in one statement,
-  // so the split subquery is wrapped in a second `SELECT * FROM (…) WHERE …`.
-  let sql = statement.join(" ")
+  let splitRows = `(${splitStatement.join(" ")})`
+  // `splitWhere` filters the ELEMENT rows. The key is rebased onto the split field because the
+  // rows of the SPLIT subquery still carry the element under the split idiom (`products.quantity`).
   if (args.splitWhere !== undefined) {
-    const predicate = compileWhere(args.splitWhere, binds, { operation })
-    if (predicate !== undefined) sql = `SELECT * FROM (${sql}) WHERE ${predicate}`
+    const predicate = compileWhere(args.splitWhere, binds, { operation, prefix: split })
+    if (predicate !== undefined) splitRows = `(SELECT * FROM ${splitRows} WHERE ${predicate})`
   }
+
+  // MIDDLE: flatten each operand into a scalar BEFORE the outer GROUP BY. When the select only
+  // uses `count()`, there is nothing to project and the outer query reads the split rows directly.
+  const from =
+    middles.length > 0 ? `(SELECT ${unique(middles).join(", ")} FROM ${splitRows})` : splitRows
+  const sql = [
+    `SELECT ${parts.join(", ")}`,
+    `FROM ${from}`,
+    ...aggregateTail(args, groupBy, binds, operation),
+  ]
 
   return {
     projection: { fields, includes: [], omit: [], star: false, value: false },
-    sql: applyHaving(sql, args.having, binds, operation),
+    sql: applyHaving(sql.join(" "), args.having, binds, operation),
   }
 }
