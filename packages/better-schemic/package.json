@@ -216,7 +216,7 @@
   "dependencies": {
     "commander": "^15.1.0",
     "jiti": "^2.7.0",
-    "magicast": "^0.5.5",
+    "magicast": "^0.6.0",
     "surrealdb": "^2.2.2",
     "zod": "^4.6.7",
     "zod-compiler": "^2.0.14"
@@ -235,7 +235,7 @@
   },
   "devDependencies": {
     "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/sdk-trace": "^3.1.2",
+    "@opentelemetry/sdk-trace": "^3.2.0",
     "@types/bun": "latest",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "eslint-plugin-boundaries": "^7.4.5",
