@@ -21,11 +21,11 @@
     "knip": "bunx knip --no-progress"
   },
   "dependencies": {
-    "skills": "^1.10.1"
+    "skills": "^1.12.2"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
-    "@types/node": "^26.6.11",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
     "esbuild": "0.28.2",
     "eslint-plugin-boundaries": "^7.4.5",
     "eslint-plugin-functional": "^10.0.1",
@@ -33,8 +33,8 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unicorn": "^80.0.0",
     "eslint-plugin-write-good-comments": "^0.2.0",
-    "fast-check": "^4.11.0",
-    "knip": "^6.52.0",
+    "fast-check": "^4.11.1",
+    "knip": "^6.57.0",
     "surrealdb": "2.2.2"
   }
 }
