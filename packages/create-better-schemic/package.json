@@ -30,8 +30,8 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@clack/prompts": "^1.9.0",
-    "@types/bun": "^1.4.5",
+    "@clack/prompts": "^1.9.1",
+    "@types/bun": "^1.5.0",
     "better-schemic": "workspace:*"
   }
 }
